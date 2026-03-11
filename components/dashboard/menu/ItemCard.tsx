@@ -1,0 +1,68 @@
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+
+interface ItemCardProps {
+  title: string;
+  price: string;
+  description?: string;
+  imageUrl?: string;
+  type: string;
+  availability: boolean;
+  preparationTime?: string;
+}
+
+export default function ItemCard({
+  title,
+  price,
+  description,
+  imageUrl,
+  type,
+  availability,
+  preparationTime,
+}: ItemCardProps) {
+  return (
+    <Card className={!availability ? "opacity-60" : ""}>
+      <CardContent className="p-4">
+        <div className="flex gap-4">
+          {imageUrl && (
+            <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 shrink-0">
+              <img
+                src={imageUrl}
+                alt={title}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-2 mb-1">
+              <h4 className="font-medium text-sm truncate">{title}</h4>
+              <Badge
+                variant={type === "product" ? "default" : "secondary"}
+                className="text-xs shrink-0"
+              >
+                {type}
+              </Badge>
+            </div>
+            <p className="text-sm font-semibold text-green-600 mb-1">
+              R{parseFloat(price).toFixed(2)}
+            </p>
+            {description && (
+              <p className="text-xs text-gray-600 line-clamp-2 mb-1">
+                {description}
+              </p>
+            )}
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+              {preparationTime && <span>⏱️ {preparationTime}</span>}
+              <Badge
+                variant={availability ? "default" : "destructive"}
+                className="text-xs"
+              >
+                {availability ? "Available" : "Unavailable"}
+              </Badge>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
