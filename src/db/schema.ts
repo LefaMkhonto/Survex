@@ -35,7 +35,9 @@ export const profiles = pgTable("profiles", {
   surname: text("surname").default(""),
   classes: boolean("classes").default(false),
   business_owner: boolean("business_owner").default(false),
+  business_onboarded: boolean("business_onboarded").default(false),
   phone_number: text("phone_number").default(""),
+  customer_onboarded: boolean("customer_onboarded").default(false),
   created_at: timestamp("created_at", {
     withTimezone: true,
     mode: "string",
@@ -193,11 +195,11 @@ export const product_cart = pgTable("product_cart", {
 // ============================================================
 export const categories = pgTable("categories", {
   id: uuid("id").defaultRandom().primaryKey().notNull(),
-  value: text("value").default("").notNull(),
+  value: text("value").default("").notNull().unique(),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
     .defaultNow()
     .notNull(),
-  label: text("label").default("").notNull(),
+  label: text("label").default("").notNull().unique(),
   type: text("type").default("").notNull(), // e.g. "service" or "product"
 });
 
@@ -206,11 +208,11 @@ export const categories = pgTable("categories", {
 // ============================================================
 export const subcategories = pgTable("subcategories", {
   id: uuid("id").defaultRandom().primaryKey().notNull(),
-  value: text("value").default("").notNull(),
+  value: text("value").default("").notNull().unique(),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
     .defaultNow()
     .notNull(),
-  label: text("label").default("").notNull(),
+  label: text("label").default("").notNull().unique(),
   category_id: uuid("category_id").references(() => categories.id, {
     onDelete: "cascade",
     onUpdate: "cascade",

@@ -1,5 +1,5 @@
 {
-  "id": "64dea5b3-6e5b-41fb-a00e-2d1afc7fe02d",
+  "id": "a1ea5087-c8f1-42d4-99c2-ed43c68bcf33",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -301,7 +301,22 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "categories_value_unique": {
+          "name": "categories_value_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "value"
+          ]
+        },
+        "categories_label_unique": {
+          "name": "categories_label_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "label"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -775,12 +790,26 @@
           "notNull": false,
           "default": false
         },
+        "business_onboarded": {
+          "name": "business_onboarded",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "phone_number": {
           "name": "phone_number",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "default": "''"
+        },
+        "customer_onboarded": {
+          "name": "customer_onboarded",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -974,7 +1003,22 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "subcategories_value_unique": {
+          "name": "subcategories_value_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "value"
+          ]
+        },
+        "subcategories_label_unique": {
+          "name": "subcategories_label_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "label"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

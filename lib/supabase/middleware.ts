@@ -43,6 +43,7 @@ export async function updateSession(request: NextRequest) {
   // Define protected routes
   const isDashboardRoute = path.startsWith("/dashboard");
   const isOnboardingRoute = path.startsWith("/onboarding");
+  const isCustomerOnboardingRoute = path.startsWith("/customer-onboarding");
 
   // Define auth routes (should redirect if already logged in)
   const isAuthRoute =
@@ -52,7 +53,10 @@ export async function updateSession(request: NextRequest) {
     path === "/new-password";
 
   // Redirect to login if accessing protected routes without authentication
-  if (!user && (isDashboardRoute || isOnboardingRoute)) {
+  if (
+    !user &&
+    (isDashboardRoute || isOnboardingRoute || isCustomerOnboardingRoute)
+  ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

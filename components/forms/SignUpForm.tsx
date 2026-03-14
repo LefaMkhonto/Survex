@@ -54,8 +54,10 @@ export default function SignUpForm() {
         setError(data.error);
       } else if (data.success) {
         setSuccess(data.success);
-        // Optionally redirect after success
-        // router.push("/login");
+        // Redirect to customer onboarding after successful sign-up
+        setTimeout(() => {
+          router.push("/customer-onboarding");
+        }, 1500);
       }
     });
   }

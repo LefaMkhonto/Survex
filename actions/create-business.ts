@@ -4,7 +4,8 @@ import * as z from "zod";
 import { businessOnboardingSchema } from "@/validation/business-onboarding";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/src/db";
-import { businesses } from "@/src/db/schema";
+import { businesses, profiles } from "@/src/db/schema";
+import { eq } from "drizzle-orm";
 import {
   STORAGE_BUCKETS,
   uploadPublicImageFromDataUrl,
@@ -108,6 +109,15 @@ export const createBusiness = async (
           : undefined,
       profiles_id: user.user.id,
     });
+
+    await db
+      .update(profiles)
+      .set({
+        business_owner: true,
+        business_onboarded: true,
+        updated_at: new Date().toISOString(),
+      })
+      .where(eq(profiles.id, user.user.id));
 
     return {
       success: "Business created successfully! Redirecting to dashboard...",

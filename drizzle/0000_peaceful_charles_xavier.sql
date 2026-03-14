@@ -40,7 +40,9 @@ CREATE TABLE "categories" (
 	"value" text DEFAULT '' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"label" text DEFAULT '' NOT NULL,
-	"type" text DEFAULT '' NOT NULL
+	"type" text DEFAULT '' NOT NULL,
+	CONSTRAINT "categories_value_unique" UNIQUE("value"),
+	CONSTRAINT "categories_label_unique" UNIQUE("label")
 );
 --> statement-breakpoint
 CREATE TABLE "listing" (
@@ -103,7 +105,9 @@ CREATE TABLE "profiles" (
 	"surname" text DEFAULT '',
 	"classes" boolean DEFAULT false,
 	"business_owner" boolean DEFAULT false,
+	"business_onboarded" boolean DEFAULT false,
 	"phone_number" text DEFAULT '',
+	"customer_onboarded" boolean DEFAULT false,
 	"created_at" timestamp with time zone DEFAULT now(),
 	"updated_at" timestamp with time zone DEFAULT now(),
 	CONSTRAINT "profiles_email_unique" UNIQUE("email")
@@ -125,7 +129,9 @@ CREATE TABLE "subcategories" (
 	"value" text DEFAULT '' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"label" text DEFAULT '' NOT NULL,
-	"category_id" uuid
+	"category_id" uuid,
+	CONSTRAINT "subcategories_value_unique" UNIQUE("value"),
+	CONSTRAINT "subcategories_label_unique" UNIQUE("label")
 );
 --> statement-breakpoint
 ALTER TABLE "business_sections" ADD CONSTRAINT "business_sections_business_id_businesses_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."businesses"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
