@@ -3,18 +3,8 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/src/db";
-import Link from "next/link";
-import {
-  Home,
-  TrendingUp,
-  BarChart3,
-  Users,
-  CreditCard,
-  UtensilsCrossed,
-  Settings,
-  LogOut,
-} from "lucide-react";
-import { Separator } from "@/components/ui/separator";
+import { getSignedUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
+import DashboardShell from "@/components/dashboard/DashboardShell";
 
 export default async function DashboardLayout({
   children,
@@ -57,81 +47,39 @@ export default async function DashboardLayout({
     redirect("/onboarding");
   }
 
+  let signedLogoUrl = "";
+  if (userBusiness.logo_url) {
+    try {
+      signedLogoUrl = await getSignedUrlForBucketFile({
+        bucket: STORAGE_BUCKETS.businessImages,
+        filePathOrUrl: userBusiness.logo_url,
+      });
+    } catch {
+      signedLogoUrl = "";
+    }
+  }
+
   const navItems = [
-    { href: "/dashboard", icon: Home, label: "Home" },
-    {
-      href: "/dashboard/performance",
-      icon: TrendingUp,
-      label: "Performance",
-    },
-    { href: "/dashboard/analytics", icon: BarChart3, label: "Analytics" },
-    { href: "/dashboard/customers", icon: Users, label: "Customers" },
-    { href: "/dashboard/payments", icon: CreditCard, label: "Payments" },
-    { href: "/dashboard/menu", icon: UtensilsCrossed, label: "Menu" },
-    { href: "/dashboard/settings", icon: Settings, label: "Settings" },
-  ];
+    { href: "/dashboard", icon: "home", label: "Home" },
+    { href: "/dashboard/orders", icon: "orders", label: "Orders" },
+    { href: "/dashboard/menu", icon: "menu", label: "Menu" },
+    { href: "/dashboard/chats", icon: "chats", label: "Chats" },
+    { href: "/dashboard/forms", icon: "forms", label: "Forms" },
+    { href: "/dashboard/quotes", icon: "quotes", label: "Quotes" },
+    { href: "/dashboard/milestones", icon: "milestones", label: "Milestones" },
+    { href: "/dashboard/analytics", icon: "analytics", label: "Analytics" },
+    { href: "/dashboard/finances", icon: "wallet", label: "Finances" },
+    { href: "/dashboard/settings", icon: "settings", label: "Settings" },
+  ] as const;
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      {/* Sidebar */}
-      <aside className="w-64 bg-white border-r border-gray-200 flex flex-col">
-        {/* Business Info */}
-        <div className="p-6">
-          <div className="flex items-center gap-3">
-            {userBusiness.logo_url && (
-              <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 shrink-0">
-                <img
-                  src={userBusiness.logo_url}
-                  alt={userBusiness.name}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-            <div className="flex-1 min-w-0">
-              <h2 className="font-semibold text-sm truncate">
-                {userBusiness.name}
-              </h2>
-              <p className="text-xs text-gray-500 truncate">{email}</p>
-            </div>
-          </div>
-        </div>
-
-        <Separator />
-
-        {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition-colors"
-            >
-              <item.icon className="h-5 w-5" />
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <Separator />
-
-        {/* Sign Out */}
-        <div className="p-4">
-          <form action="/auth/sign-out" method="post">
-            <button
-              type="submit"
-              className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 transition-colors w-full"
-            >
-              <LogOut className="h-5 w-5" />
-              Sign Out
-            </button>
-          </form>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <main className="flex-1 overflow-auto">
-        <div className="max-w-7xl mx-auto p-6">{children}</div>
-      </main>
-    </div>
+    <DashboardShell
+      navItems={navItems}
+      businessName={userBusiness.name}
+      email={email ?? undefined}
+      logoUrl={signedLogoUrl || undefined}
+    >
+      <div className="max-w-7xl mx-auto p-6">{children}</div>
+    </DashboardShell>
   );
 }
