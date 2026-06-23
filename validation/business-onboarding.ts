@@ -8,7 +8,8 @@ export const businessOnboardingSchema = z
       .max(100, { message: "Business name must not exceed 100 characters" }),
     categories: z
       .array(z.string())
-      .min(1, { message: "Please select at least one category" }),
+      .min(1, { message: "Please select at least one category" })
+      .max(5, { message: "You can select up to 5 categories" }),
     description: z
       .string()
       .min(10, { message: "Description must be at least 10 characters" })

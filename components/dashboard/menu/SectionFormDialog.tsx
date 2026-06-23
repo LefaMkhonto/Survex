@@ -21,13 +21,7 @@ import {
   FieldDescription,
   FieldError,
 } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SubcategoryCombobox } from "@/components/ui/combobox";
 import { sectionSchema } from "@/validation/section";
 import { createSection } from "@/actions/create-section";
 import { updateSection } from "@/actions/update-section";
@@ -57,6 +51,8 @@ interface SectionFormDialogProps {
   children: React.ReactNode;
 }
 
+type SectionFormValues = z.input<typeof sectionSchema>;
+
 export default function SectionFormDialog({
   section,
   children,
@@ -68,7 +64,7 @@ export default function SectionFormDialog({
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const form = useForm<z.infer<typeof sectionSchema>>({
+  const form = useForm<SectionFormValues>({
     resolver: zodResolver(sectionSchema),
     mode: "onBlur",
     defaultValues: {
@@ -98,15 +94,16 @@ export default function SectionFormDialog({
     }
   }, [open]);
 
-  const onSubmit = async (values: z.infer<typeof sectionSchema>) => {
+  const onSubmit = async (values: SectionFormValues) => {
     setError("");
     setSuccess("");
     setIsPending(true);
 
     try {
+      const parsedValues = sectionSchema.parse(values);
       const result = section
-        ? await updateSection(section.id, values)
-        : await createSection(values);
+        ? await updateSection(section.id, parsedValues)
+        : await createSection(parsedValues);
 
       if (result.error) {
         setError(result.error);
@@ -147,27 +144,13 @@ export default function SectionFormDialog({
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel>Subcategory *</FieldLabel>
-                <Select
-                  onValueChange={field.onChange}
+                <SubcategoryCombobox
+                  subcategories={subcategories}
                   value={field.value}
+                  onChange={field.onChange}
                   disabled={loading || isPending}
-                >
-                  <SelectTrigger aria-invalid={fieldState.invalid}>
-                    <SelectValue placeholder="Select a subcategory" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {subcategories.map((sub) => (
-                      <SelectItem key={sub.id} value={sub.value}>
-                        {sub.label}
-                        {sub.category_label && (
-                          <span className="text-xs text-gray-500 ml-2">
-                            ({sub.category_label})
-                          </span>
-                        )}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  invalid={fieldState.invalid}
+                />
                 <FieldDescription>
                   Choose the category that best describes this section
                 </FieldDescription>

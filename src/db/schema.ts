@@ -230,3 +230,43 @@ export const banks = pgTable("banks", {
     .notNull(),
   label: text("label").default("").notNull(),
 });
+
+// ============================================================
+// GENDERS TABLE (lookup)
+// ============================================================
+export const genders = pgTable("genders", {
+  id: uuid("id").defaultRandom().primaryKey().notNull(),
+  value: text("value").notNull().unique(),
+  label: text("label").notNull(),
+  display_order: integer("display_order").default(0).notNull(),
+});
+
+// ============================================================
+// ETHNICITIES TABLE (lookup)
+// ============================================================
+export const ethnicities = pgTable("ethnicities", {
+  id: uuid("id").defaultRandom().primaryKey().notNull(),
+  value: text("value").notNull().unique(),
+  label: text("label").notNull(),
+  display_order: integer("display_order").default(0).notNull(),
+});
+
+// ============================================================
+// EMPLOYMENT STATUSES TABLE (lookup)
+// ============================================================
+export const employment_statuses = pgTable("employment_statuses", {
+  id: uuid("id").defaultRandom().primaryKey().notNull(),
+  value: text("value").notNull().unique(),
+  label: text("label").notNull(),
+  display_order: integer("display_order").default(0).notNull(),
+});
+
+// ============================================================
+// PROVINCES TABLE (lookup)
+// ============================================================
+export const provinces = pgTable("provinces", {
+  id: uuid("id").defaultRandom().primaryKey().notNull(),
+  value: text("value").notNull().unique(),
+  label: text("label").notNull(),
+  display_order: integer("display_order").default(0).notNull(),
+});

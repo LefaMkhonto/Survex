@@ -30,6 +30,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { FormError } from "@/components/custom/customFormError";
 import { FormSuccess } from "@/components/custom/customFormSuccess";
+import { ImageCropDialog } from "@/components/ui/image-crop-dialog";
 
 interface Category {
   id: string;
@@ -52,6 +53,10 @@ export function BusinessOnboardingForm() {
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [headerPreview, setHeaderPreview] = useState<string | null>(null);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+  const [logoCropSrc, setLogoCropSrc] = useState<string>("");
+  const [headerCropSrc, setHeaderCropSrc] = useState<string>("");
+  const [logoCropOpen, setLogoCropOpen] = useState(false);
+  const [headerCropOpen, setHeaderCropOpen] = useState(false);
 
   const form = useForm<z.infer<typeof businessOnboardingSchema>>({
     resolver: zodResolver(businessOnboardingSchema),
@@ -94,9 +99,8 @@ export function BusinessOnboardingForm() {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        const result = reader.result as string;
-        form.setValue("logo_url", result);
-        setLogoPreview(result);
+        setLogoCropSrc(reader.result as string);
+        setLogoCropOpen(true);
       };
       reader.readAsDataURL(file);
     }
@@ -107,9 +111,8 @@ export function BusinessOnboardingForm() {
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        const result = reader.result as string;
-        form.setValue("header_image", result);
-        setHeaderPreview(result);
+        setHeaderCropSrc(reader.result as string);
+        setHeaderCropOpen(true);
       };
       reader.readAsDataURL(file);
     }
@@ -260,6 +263,7 @@ export function BusinessOnboardingForm() {
                                           onCheckedChange={(isChecked) => {
                                             const current = field.value || [];
                                             if (isChecked) {
+                                              if (current.length >= 5) return;
                                               field.onChange([
                                                 ...current,
                                                 cat.value,
@@ -273,7 +277,13 @@ export function BusinessOnboardingForm() {
                                               ),
                                             );
                                           }}
-                                          disabled={isPending}
+                                          disabled={
+                                            isPending ||
+                                            (!field.value?.includes(
+                                              cat.value,
+                                            ) &&
+                                              (field.value?.length ?? 0) >= 5)
+                                          }
                                         />
                                         <Label
                                           htmlFor={`cat-${cat.id}`}
@@ -309,6 +319,7 @@ export function BusinessOnboardingForm() {
                                           onCheckedChange={(isChecked) => {
                                             const current = field.value || [];
                                             if (isChecked) {
+                                              if (current.length >= 5) return;
                                               field.onChange([
                                                 ...current,
                                                 cat.value,
@@ -322,7 +333,13 @@ export function BusinessOnboardingForm() {
                                               ),
                                             );
                                           }}
-                                          disabled={isPending}
+                                          disabled={
+                                            isPending ||
+                                            (!field.value?.includes(
+                                              cat.value,
+                                            ) &&
+                                              (field.value?.length ?? 0) >= 5)
+                                          }
                                         />
                                         <Label
                                           htmlFor={`cat-${cat.id}`}
@@ -344,6 +361,18 @@ export function BusinessOnboardingForm() {
                 />
 
                 {/* Description */}
+                {/* Category selection counter */}
+                <p
+                  className={`-mt-4 text-sm ${
+                    (form.watch("categories")?.length ?? 0) >= 5
+                      ? "text-orange-600 font-medium"
+                      : "text-gray-500"
+                  }`}
+                >
+                  {form.watch("categories")?.length ?? 0} / 5 categories
+                  selected
+                </p>
+
                 <FormField
                   control={form.control}
                   name="description"
@@ -649,6 +678,34 @@ export function BusinessOnboardingForm() {
           </form>
         </Form>
       </div>
+      {/* Logo crop dialog (1:1 square) */}
+      {logoCropSrc && (
+        <ImageCropDialog
+          open={logoCropOpen}
+          onClose={() => setLogoCropOpen(false)}
+          imageSrc={logoCropSrc}
+          aspect={1}
+          title="Crop Logo"
+          onCropComplete={(cropped) => {
+            form.setValue("logo_url", cropped);
+            setLogoPreview(cropped);
+          }}
+        />
+      )}
+      {/* Header crop dialog (4:1 wide) */}
+      {headerCropSrc && (
+        <ImageCropDialog
+          open={headerCropOpen}
+          onClose={() => setHeaderCropOpen(false)}
+          imageSrc={headerCropSrc}
+          aspect={4}
+          title="Crop Header Image"
+          onCropComplete={(cropped) => {
+            form.setValue("header_image", cropped);
+            setHeaderPreview(cropped);
+          }}
+        />
+      )}
     </div>
   );
 }
