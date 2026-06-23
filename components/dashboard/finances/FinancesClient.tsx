@@ -8,7 +8,6 @@ import type { UpdateAccountValues, WithdrawValues } from "@/validation/finances"
 import { updateTradeSafeAccount, withdrawFunds } from "@/actions/finances";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Form,
   FormControl,
@@ -34,7 +33,6 @@ interface BankAccount {
 }
 
 interface FinancesClientProps {
-  tokenId: string;
   givenName: string;
   familyName: string;
   balance: number;
@@ -253,9 +251,7 @@ export default function FinancesClient({
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    <Label>Amount</Label>
-                  </FormLabel>
+                  <FormLabel>Amount</FormLabel>
                   <FormControl>
                     <Input
                       type="number"

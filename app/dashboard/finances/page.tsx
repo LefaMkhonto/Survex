@@ -51,7 +51,6 @@ export default async function BusinessFinancesPage() {
   return (
     <div className="max-w-7xl mx-auto p-6">
       <FinancesClient
-        tokenId={profile.tradesafe_token}
         givenName={tokenData?.user?.givenName ?? ""}
         familyName={tokenData?.user?.familyName ?? ""}
         balance={tokenData?.balance ?? 0}
