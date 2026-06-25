@@ -520,13 +520,360 @@ async function seedArbitration() {
   console.log("✓ arbitration rows seeded");
 }
 
+async function seedServiceJourney() {
+  // ── Conversation A: pending quote (for quote-03, quote-04 shots) ──────────
+  await db
+    .insert(service_conversations)
+    .values({
+      id: SEED_IDS.CONVO_PENDING,
+      listing_id: SEED_IDS.SERVICE_LISTING,
+      business_id: DEMO.BUSINESS_ID,
+      customer_profile_id: DEMO.BUYER_PROFILE_ID,
+      service_form_id: SEED_IDS.SERVICE_FORM,
+      latest_message_at: PAST(1),
+      first_customer_message_at: PAST(3),
+      first_business_reply_at: PAST(2),
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(service_messages)
+    .values([
+      {
+        id: SEED_IDS.SVC_MSG_1,
+        conversation_id: SEED_IDS.CONVO_PENDING,
+        sender_profile_id: DEMO.BUYER_PROFILE_ID,
+        sender_role: "CUSTOMER",
+        body: "Hi, I need a brand identity for my new bakery. Industry: Food. Style: warm and artisan.",
+      },
+      {
+        id: SEED_IDS.SVC_MSG_2,
+        conversation_id: SEED_IDS.CONVO_PENDING,
+        sender_profile_id: DEMO.SELLER_PROFILE_ID,
+        sender_role: "BUSINESS",
+        body: "Thanks for reaching out! I love the brief. I'll put together a quote for you shortly.",
+      },
+    ])
+    .onConflictDoNothing();
+
+  await db
+    .insert(quotes)
+    .values({
+      id: SEED_IDS.QUOTE_PENDING,
+      conversation_id: SEED_IDS.CONVO_PENDING,
+      created_by_profile_id: DEMO.SELLER_PROFILE_ID,
+      status: "pending",
+      currency: "ZAR",
+      subtotal: "3500.00",
+      total: "3500.00",
+      notes: "Includes 2 revision rounds. Final files delivered as PDF and SVG.",
+      terms: "50% of each milestone due before work begins per stage.",
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(quote_line_items)
+    .values([
+      {
+        id: SEED_IDS.LINE_P1,
+        quote_id: SEED_IDS.QUOTE_PENDING,
+        description: "Logo design (primary + variations)",
+        quantity: "1.00",
+        unit_price: "2000.00",
+        line_total: "2000.00",
+        amount: "2000.00",
+        display_order: 0,
+      },
+      {
+        id: SEED_IDS.LINE_P2,
+        quote_id: SEED_IDS.QUOTE_PENDING,
+        description: "Brand style guide (colours, typography, usage)",
+        quantity: "1.00",
+        unit_price: "1500.00",
+        line_total: "1500.00",
+        amount: "1500.00",
+        display_order: 1,
+      },
+    ])
+    .onConflictDoNothing();
+
+  // Milestones for pending quote (no allocations yet)
+  await db
+    .insert(service_milestones)
+    .values([
+      {
+        id: SEED_IDS.MILE_P0,
+        quote_id: SEED_IDS.QUOTE_PENDING,
+        title: "Logo concepts",
+        description: "3 initial logo concepts for review.",
+        percentage: "40.00",
+        amount: "1400.00",
+        status: "pending",
+        display_order: 0,
+        expected_date: PAST(-7),
+      },
+      {
+        id: SEED_IDS.MILE_P1,
+        quote_id: SEED_IDS.QUOTE_PENDING,
+        title: "Refinement",
+        description: "Chosen concept refined, variations created.",
+        percentage: "35.00",
+        amount: "1225.00",
+        status: "pending",
+        display_order: 1,
+        expected_date: PAST(-14),
+      },
+      {
+        id: SEED_IDS.MILE_P2,
+        quote_id: SEED_IDS.QUOTE_PENDING,
+        title: "Final delivery",
+        description: "Style guide + all final files.",
+        percentage: "25.00",
+        amount: "875.00",
+        status: "pending",
+        display_order: 2,
+        expected_date: PAST(-21),
+      },
+    ])
+    .onConflictDoNothing();
+
+  // ── Conversation B: accepted quote + active milestones ────────────────────
+  await db
+    .insert(service_conversations)
+    .values({
+      id: SEED_IDS.CONVO_ACTIVE,
+      listing_id: SEED_IDS.SERVICE_LISTING,
+      business_id: DEMO.BUSINESS_ID,
+      customer_profile_id: DEMO.BUYER_PROFILE_ID,
+      service_form_id: SEED_IDS.SERVICE_FORM,
+      latest_message_at: PAST(0),
+      first_customer_message_at: PAST(14),
+      first_business_reply_at: PAST(13),
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(service_messages)
+    .values([
+      {
+        id: SEED_IDS.SVC_MSG_3,
+        conversation_id: SEED_IDS.CONVO_ACTIVE,
+        sender_profile_id: DEMO.BUYER_PROFILE_ID,
+        sender_role: "CUSTOMER",
+        body: "I need a full brand identity for my tech startup. Minimal, professional, blue tones.",
+      },
+      {
+        id: SEED_IDS.SVC_MSG_4,
+        conversation_id: SEED_IDS.CONVO_ACTIVE,
+        sender_profile_id: DEMO.SELLER_PROFILE_ID,
+        sender_role: "BUSINESS",
+        body: "Perfect brief. I've sent over a quote with three milestones. Let me know if you'd like to adjust anything.",
+      },
+    ])
+    .onConflictDoNothing();
+
+  await db
+    .insert(quotes)
+    .values({
+      id: SEED_IDS.QUOTE_ACTIVE,
+      conversation_id: SEED_IDS.CONVO_ACTIVE,
+      created_by_profile_id: DEMO.SELLER_PROFILE_ID,
+      status: "accepted",
+      currency: "ZAR",
+      subtotal: "3500.00",
+      total: "3500.00",
+      notes: "Work begins on each milestone once payment clears.",
+      terms: "Non-refundable after work begins per milestone.",
+      accepted_at: PAST(10),
+      tradesafe_transaction_id: "demo-quote-txn-001",
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(quote_line_items)
+    .values([
+      {
+        id: SEED_IDS.LINE_A1,
+        quote_id: SEED_IDS.QUOTE_ACTIVE,
+        description: "Logo design",
+        quantity: "1.00",
+        unit_price: "2000.00",
+        line_total: "2000.00",
+        amount: "2000.00",
+        display_order: 0,
+      },
+      {
+        id: SEED_IDS.LINE_A2,
+        quote_id: SEED_IDS.QUOTE_ACTIVE,
+        description: "Brand guide",
+        quantity: "1.00",
+        unit_price: "1500.00",
+        line_total: "1500.00",
+        amount: "1500.00",
+        display_order: 1,
+      },
+    ])
+    .onConflictDoNothing();
+
+  // Milestones for active quote
+  await db
+    .insert(service_milestones)
+    .values([
+      {
+        id: SEED_IDS.MILE_A0,
+        quote_id: SEED_IDS.QUOTE_ACTIVE,
+        title: "Logo concepts",
+        percentage: "40.00",
+        amount: "1400.00",
+        status: "completed",
+        display_order: 0,
+        completed_at: PAST(5),
+        expected_date: PAST(7),
+      },
+      {
+        id: SEED_IDS.MILE_A1,
+        quote_id: SEED_IDS.QUOTE_ACTIVE,
+        title: "Refinement",
+        percentage: "35.00",
+        amount: "1225.00",
+        status: "in_progress",
+        display_order: 1,
+        expected_date: PAST(-3),
+      },
+      {
+        id: SEED_IDS.MILE_A2,
+        quote_id: SEED_IDS.QUOTE_ACTIVE,
+        title: "Final delivery",
+        percentage: "25.00",
+        amount: "875.00",
+        status: "pending",
+        display_order: 2,
+        expected_date: PAST(-10),
+      },
+    ])
+    .onConflictDoNothing();
+
+  // Allocations for active milestones
+  await db
+    .insert(service_milestone_allocations)
+    .values([
+      {
+        id: SEED_IDS.ALLOC_A0,
+        milestone_id: SEED_IDS.MILE_A0,
+        quote_id: SEED_IDS.QUOTE_ACTIVE,
+        sequence_number: 0,
+        tradesafe_transaction_id: TS_IDS.TXN_SVC0,
+        tradesafe_allocation_id: TS_IDS.ALLOC_SVC0,
+        amount: "1400.00",
+        description: "Milestone 1: Logo concepts",
+        state: "FUNDS_RELEASED",
+        released_at: PAST(5),
+        completed_at: PAST(5),
+        ...FEES,
+        milestone_amount: "1400.00",
+        total_payable: "1565.54",
+      },
+      {
+        id: SEED_IDS.ALLOC_A1,
+        milestone_id: SEED_IDS.MILE_A1,
+        quote_id: SEED_IDS.QUOTE_ACTIVE,
+        sequence_number: 1,
+        tradesafe_transaction_id: TS_IDS.TXN_SVC1,
+        tradesafe_allocation_id: TS_IDS.ALLOC_SVC1,
+        amount: "1225.00",
+        description: "Milestone 2: Refinement",
+        state: "PENDING_CONFIRMATION",
+        started_at: PAST(3),
+        ...FEES,
+        milestone_amount: "1225.00",
+        total_payable: "1390.54",
+      },
+      {
+        id: SEED_IDS.ALLOC_A2,
+        milestone_id: SEED_IDS.MILE_A2,
+        quote_id: SEED_IDS.QUOTE_ACTIVE,
+        sequence_number: 2,
+        tradesafe_transaction_id: TS_IDS.TXN_SVC2,
+        tradesafe_allocation_id: TS_IDS.ALLOC_SVC2,
+        amount: "875.00",
+        description: "Milestone 3: Final delivery",
+        state: "CREATED",
+        ...FEES,
+        milestone_amount: "875.00",
+        total_payable: "990.54",
+      },
+    ])
+    .onConflictDoNothing();
+
+  // Escrow transactions for service milestones
+  await db
+    .insert(escrow_transactions)
+    .values([
+      {
+        id: SEED_IDS.ESCROW_SVC0,
+        transaction_kind: "service_milestone",
+        buyer_id: DEMO.BUYER_PROFILE_ID,
+        seller_id: DEMO.SELLER_PROFILE_ID,
+        business_id: DEMO.BUSINESS_ID,
+        quote_id: SEED_IDS.QUOTE_ACTIVE,
+        milestone_id: SEED_IDS.MILE_A0,
+        tradesafe_transaction_id: TS_IDS.TXN_SVC0,
+        tradesafe_allocation_id: TS_IDS.ALLOC_SVC0,
+        status: "COMPLETED",
+        delivery_confirmed_at: PAST(5),
+        completed_at: PAST(5),
+        last_action_at: PAST(5),
+        ...FEES,
+        milestone_amount: "1400.00",
+        total_payable: "1565.54",
+      },
+      {
+        id: SEED_IDS.ESCROW_SVC1,
+        transaction_kind: "service_milestone",
+        buyer_id: DEMO.BUYER_PROFILE_ID,
+        seller_id: DEMO.SELLER_PROFILE_ID,
+        business_id: DEMO.BUSINESS_ID,
+        quote_id: SEED_IDS.QUOTE_ACTIVE,
+        milestone_id: SEED_IDS.MILE_A1,
+        tradesafe_transaction_id: TS_IDS.TXN_SVC1,
+        tradesafe_allocation_id: TS_IDS.ALLOC_SVC1,
+        status: "PENDING_CONFIRMATION",
+        delivery_confirmed_at: PAST(0),
+        last_action_at: PAST(0),
+        ...FEES,
+        milestone_amount: "1225.00",
+        total_payable: "1390.54",
+      },
+      {
+        id: SEED_IDS.ESCROW_SVC2,
+        transaction_kind: "service_milestone",
+        buyer_id: DEMO.BUYER_PROFILE_ID,
+        seller_id: DEMO.SELLER_PROFILE_ID,
+        business_id: DEMO.BUSINESS_ID,
+        quote_id: SEED_IDS.QUOTE_ACTIVE,
+        milestone_id: SEED_IDS.MILE_A2,
+        tradesafe_transaction_id: TS_IDS.TXN_SVC2,
+        tradesafe_allocation_id: TS_IDS.ALLOC_SVC2,
+        status: "INITIATED",
+        last_action_at: PAST(10),
+        ...FEES,
+        milestone_amount: "875.00",
+        total_payable: "990.54",
+      },
+    ])
+    .onConflictDoNothing();
+
+  console.log("✓ service journey seeded");
+}
+
 async function main() {
   if (RESET) await reset();
   await seedCatalogue();
   await seedProductOrders();
   await seedArbitration();
+  await seedServiceJourney();
   await sql.end();
-  console.log("✓ 02-seed complete (partial — service rows next)");
+  console.log("✓ 02-seed complete");
 }
 
 main().catch((err) => {
