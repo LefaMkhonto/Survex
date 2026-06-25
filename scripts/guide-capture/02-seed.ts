@@ -203,11 +203,330 @@ async function seedCatalogue() {
   console.log("✓ catalogue seeded");
 }
 
+async function seedProductOrders() {
+  const baseOrder = {
+    listing_ids: [SEED_IDS.PRODUCT_LISTING],
+    profile_id: DEMO.BUYER_PROFILE_ID,
+    business_id: DEMO.BUSINESS_ID,
+    total_amount: "415.00",
+    street: "1 Jan Hofmeyr Rd",
+    city: "Johannesburg",
+    town: "Westville",
+    province: "Gauteng",
+    postalCode: "2092",
+  };
+
+  // Order 1: in_transit — seller has dispatched
+  await db
+    .insert(orders)
+    .values({
+      id: SEED_IDS.ORDER_IN_TRANSIT,
+      ...baseOrder,
+      status: "in_transit",
+      tradesafe_transaction_id: TS_IDS.TXN_IN_TRANSIT,
+      tradesafe_allocation_id: TS_IDS.ALLOC_IN_TRANSIT,
+      tracking_number: "CPT-234567",
+      courier_name: "Dawn Wing",
+      tracking_link: "https://tracking.example.com/CPT-234567",
+      delivery_notes: "Leave at gate if no answer.",
+      estimated_delivery_date: PAST(-3), // 3 days from now
+      in_transit_at: PAST(1),
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(order_items)
+    .values({
+      id: SEED_IDS.ITEM_IN_TRANSIT,
+      order_id: SEED_IDS.ORDER_IN_TRANSIT,
+      listing_id: SEED_IDS.PRODUCT_LISTING,
+      quantity: 1,
+      unit_price: "350.00",
+      line_total: "350.00",
+      selected_customisations: [
+        { groupId: "colour", optionId: "tan", priceModifier: 0 },
+      ],
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(escrow_transactions)
+    .values({
+      id: SEED_IDS.ESCROW_IN_TRANSIT,
+      transaction_kind: "product",
+      buyer_id: DEMO.BUYER_PROFILE_ID,
+      seller_id: DEMO.SELLER_PROFILE_ID,
+      business_id: DEMO.BUSINESS_ID,
+      order_id: SEED_IDS.ORDER_IN_TRANSIT,
+      tradesafe_transaction_id: TS_IDS.TXN_IN_TRANSIT,
+      tradesafe_allocation_id: TS_IDS.ALLOC_IN_TRANSIT,
+      status: "INITIATED",
+      last_action_at: PAST(1),
+      ...FEES,
+    })
+    .onConflictDoNothing();
+
+  // Order 2: delivered — seller marked delivered, buyer 24h window
+  await db
+    .insert(orders)
+    .values({
+      id: SEED_IDS.ORDER_DELIVERED,
+      ...baseOrder,
+      status: "delivered",
+      tradesafe_transaction_id: TS_IDS.TXN_DELIVERED,
+      tradesafe_allocation_id: TS_IDS.ALLOC_DELIVERED,
+      tracking_number: "JNB-998877",
+      courier_name: "The Courier Guy",
+      in_transit_at: PAST(3),
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(order_items)
+    .values({
+      id: SEED_IDS.ITEM_DELIVERED,
+      order_id: SEED_IDS.ORDER_DELIVERED,
+      listing_id: SEED_IDS.PRODUCT_LISTING,
+      quantity: 1,
+      unit_price: "350.00",
+      line_total: "350.00",
+      selected_customisations: [],
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(escrow_transactions)
+    .values({
+      id: SEED_IDS.ESCROW_DELIVERED,
+      transaction_kind: "product",
+      buyer_id: DEMO.BUYER_PROFILE_ID,
+      seller_id: DEMO.SELLER_PROFILE_ID,
+      business_id: DEMO.BUSINESS_ID,
+      order_id: SEED_IDS.ORDER_DELIVERED,
+      tradesafe_transaction_id: TS_IDS.TXN_DELIVERED,
+      tradesafe_allocation_id: TS_IDS.ALLOC_DELIVERED,
+      status: "PENDING_CONFIRMATION",
+      delivery_confirmed_at: PAST(0),
+      last_action_at: PAST(0),
+      ...FEES,
+    })
+    .onConflictDoNothing();
+
+  // Order 3: completed
+  await db
+    .insert(orders)
+    .values({
+      id: SEED_IDS.ORDER_COMPLETED,
+      ...baseOrder,
+      status: "completed",
+      tradesafe_transaction_id: TS_IDS.TXN_COMPLETED,
+      tradesafe_allocation_id: TS_IDS.ALLOC_COMPLETED,
+      completed_at: PAST(2),
+      in_transit_at: PAST(5),
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(order_items)
+    .values({
+      id: SEED_IDS.ITEM_COMPLETED,
+      order_id: SEED_IDS.ORDER_COMPLETED,
+      listing_id: SEED_IDS.PRODUCT_LISTING,
+      quantity: 1,
+      unit_price: "430.00",
+      line_total: "430.00",
+      selected_customisations: [
+        { groupId: "colour", optionId: "cognac", priceModifier: 50 },
+        { groupId: "monogram", optionId: "initials", priceModifier: 80 },
+      ],
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(escrow_transactions)
+    .values({
+      id: SEED_IDS.ESCROW_COMPLETED,
+      transaction_kind: "product",
+      buyer_id: DEMO.BUYER_PROFILE_ID,
+      seller_id: DEMO.SELLER_PROFILE_ID,
+      business_id: DEMO.BUSINESS_ID,
+      order_id: SEED_IDS.ORDER_COMPLETED,
+      tradesafe_transaction_id: TS_IDS.TXN_COMPLETED,
+      tradesafe_allocation_id: TS_IDS.ALLOC_COMPLETED,
+      status: "COMPLETED",
+      delivery_confirmed_at: PAST(3),
+      completed_at: PAST(2),
+      last_action_at: PAST(2),
+      ...FEES,
+    })
+    .onConflictDoNothing();
+
+  // Order 4: disputed — buyer raised dispute
+  await db
+    .insert(orders)
+    .values({
+      id: SEED_IDS.ORDER_DISPUTED,
+      ...baseOrder,
+      status: "disputed",
+      tradesafe_transaction_id: TS_IDS.TXN_DISPUTED,
+      tradesafe_allocation_id: TS_IDS.ALLOC_DISPUTED,
+      in_transit_at: PAST(4),
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(order_items)
+    .values({
+      id: SEED_IDS.ITEM_DISPUTED,
+      order_id: SEED_IDS.ORDER_DISPUTED,
+      listing_id: SEED_IDS.PRODUCT_LISTING,
+      quantity: 1,
+      unit_price: "350.00",
+      line_total: "350.00",
+      selected_customisations: [],
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(escrow_transactions)
+    .values({
+      id: SEED_IDS.ESCROW_DISPUTED,
+      transaction_kind: "product",
+      buyer_id: DEMO.BUYER_PROFILE_ID,
+      seller_id: DEMO.SELLER_PROFILE_ID,
+      business_id: DEMO.BUSINESS_ID,
+      order_id: SEED_IDS.ORDER_DISPUTED,
+      tradesafe_transaction_id: TS_IDS.TXN_DISPUTED,
+      tradesafe_allocation_id: TS_IDS.ALLOC_DISPUTED,
+      status: "DISPUTED",
+      dispute_count: 1,
+      dispute_attempt_number: 1,
+      delivery_confirmed_at: PAST(1),
+      last_action_at: PAST(1),
+      ...FEES,
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(escrow_transaction_messages)
+    .values({
+      id: SEED_IDS.DISPUTE_MSG,
+      transaction_id: SEED_IDS.ESCROW_DISPUTED,
+      sender_id: DEMO.BUYER_PROFILE_ID,
+      message: "The wallet arrived damaged — one stitch is already coming loose.",
+      message_type: "dispute_comment",
+    })
+    .onConflictDoNothing();
+
+  // Order 5: funds frozen for arbitration
+  await db
+    .insert(orders)
+    .values({
+      id: SEED_IDS.ORDER_FROZEN,
+      ...baseOrder,
+      status: "disputed",
+      tradesafe_transaction_id: TS_IDS.TXN_FROZEN,
+      tradesafe_allocation_id: TS_IDS.ALLOC_FROZEN,
+      in_transit_at: PAST(10),
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(order_items)
+    .values({
+      id: SEED_IDS.ITEM_FROZEN,
+      order_id: SEED_IDS.ORDER_FROZEN,
+      listing_id: SEED_IDS.PRODUCT_LISTING,
+      quantity: 2,
+      unit_price: "350.00",
+      line_total: "700.00",
+      selected_customisations: [],
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(escrow_transactions)
+    .values({
+      id: SEED_IDS.ESCROW_FROZEN,
+      transaction_kind: "product",
+      buyer_id: DEMO.BUYER_PROFILE_ID,
+      seller_id: DEMO.SELLER_PROFILE_ID,
+      business_id: DEMO.BUSINESS_ID,
+      order_id: SEED_IDS.ORDER_FROZEN,
+      tradesafe_transaction_id: TS_IDS.TXN_FROZEN,
+      tradesafe_allocation_id: TS_IDS.ALLOC_FROZEN,
+      status: "FUNDS_FROZEN_FOR_DISPUTE",
+      dispute_count: 3,
+      dispute_attempt_number: 3,
+      delivery_confirmed_at: PAST(8),
+      arbitration_at: PAST(2),
+      last_action_at: PAST(2),
+      ...FEES,
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(escrow_transaction_messages)
+    .values({
+      id: SEED_IDS.FROZEN_MSG,
+      transaction_id: SEED_IDS.ESCROW_FROZEN,
+      sender_id: DEMO.BUYER_PROFILE_ID,
+      message: "Both items arrived with visible stitching defects and the wrong colour.",
+      message_type: "dispute_comment",
+    })
+    .onConflictDoNothing();
+
+  console.log("✓ product orders + escrows seeded");
+}
+
+async function seedArbitration() {
+  await db
+    .insert(arbitration_evidence)
+    .values([
+      {
+        id: SEED_IDS.EVIDENCE_BUYER,
+        escrow_transaction_id: SEED_IDS.ESCROW_FROZEN,
+        submitter_id: DEMO.BUYER_PROFILE_ID,
+        submitter_role: "buyer",
+        description: "Photos showing damaged stitching on both wallets.",
+        file_paths: [],
+      },
+      {
+        id: SEED_IDS.EVIDENCE_SELLER,
+        escrow_transaction_id: SEED_IDS.ESCROW_FROZEN,
+        submitter_id: DEMO.SELLER_PROFILE_ID,
+        submitter_role: "seller",
+        description: "Packing photos taken before dispatch showing items in good condition.",
+        file_paths: [],
+      },
+    ])
+    .onConflictDoNothing();
+
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+  await db
+    .insert(arbitration_consent_requests)
+    .values({
+      id: SEED_IDS.CONSENT_REQUEST,
+      escrow_transaction_id: SEED_IDS.ESCROW_FROZEN,
+      action_type: "full_refund_buyer",
+      admin_notes: "Evidence reviewed — buyer claim is substantiated.",
+      admin_email: "admin@survex.co.za",
+      expires_at: expiresAt,
+      // buyer_consented_at and seller_consented_at left null — neither party has responded
+    })
+    .onConflictDoNothing();
+
+  console.log("✓ arbitration rows seeded");
+}
+
 async function main() {
   if (RESET) await reset();
   await seedCatalogue();
+  await seedProductOrders();
+  await seedArbitration();
   await sql.end();
-  console.log("✓ 02-seed complete");
+  console.log("✓ 02-seed complete (partial — service rows next)");
 }
 
 main().catch((err) => {
