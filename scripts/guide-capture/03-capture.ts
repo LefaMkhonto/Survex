@@ -157,6 +157,12 @@ async function captureShot(
 }
 
 async function main() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  if (/prod/i.test(supabaseUrl)) {
+    console.error("❌ NEXT_PUBLIC_SUPABASE_URL looks like production. Aborting.");
+    process.exit(1);
+  }
+
   const projectRef = getProjectRef();
   console.log("Project ref:", projectRef);
 

@@ -2,9 +2,8 @@
 import "dotenv/config";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import {
-  businesses,
   business_sections,
   listing,
   orders,
@@ -21,6 +20,7 @@ import {
   service_milestone_allocations,
   arbitration_evidence,
   arbitration_consent_requests,
+  product_cart,
 } from "../../src/db/schema.js";
 import { DEMO, SEED_IDS, TS_IDS } from "./constants.js";
 
@@ -56,10 +56,194 @@ const FEES = {
 
 async function reset() {
   console.log("Resetting all demo seed rows…");
-  // Delete in reverse FK order. business_id cascade handles most children.
+
+  // Collect IDs needed for cascading deletes
+
+  // Orders for this business
+  const orderRows = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(eq(orders.business_id, DEMO.BUSINESS_ID));
+  const orderIds = orderRows.map((r) => r.id);
+
+  // Service conversations for this business
+  const convoRows = await db
+    .select({ id: service_conversations.id })
+    .from(service_conversations)
+    .where(eq(service_conversations.business_id, DEMO.BUSINESS_ID));
+  const convoIds = convoRows.map((r) => r.id);
+
+  // Quotes in those conversations
+  const quoteRows =
+    convoIds.length > 0
+      ? await db
+          .select({ id: quotes.id })
+          .from(quotes)
+          .where(inArray(quotes.conversation_id, convoIds))
+      : [];
+  const quoteIds = quoteRows.map((r) => r.id);
+
+  // Gather all escrow IDs by querying for orders and quotes separately
+  const escrowByOrderRows =
+    orderIds.length > 0
+      ? await db
+          .select({ id: escrow_transactions.id })
+          .from(escrow_transactions)
+          .where(inArray(escrow_transactions.order_id, orderIds))
+      : [];
+  const escrowByQuoteRows =
+    quoteIds.length > 0
+      ? await db
+          .select({ id: escrow_transactions.id })
+          .from(escrow_transactions)
+          .where(inArray(escrow_transactions.quote_id, quoteIds))
+      : [];
+  const escrowIds = [
+    ...escrowByOrderRows.map((r) => r.id),
+    ...escrowByQuoteRows.map((r) => r.id),
+  ];
+
+  // Listings for sections of this business
+  const sectionRows = await db
+    .select({ id: business_sections.id })
+    .from(business_sections)
+    .where(eq(business_sections.business_id, DEMO.BUSINESS_ID));
+  const sectionIds = sectionRows.map((r) => r.id);
+
+  const listingRows =
+    sectionIds.length > 0
+      ? await db
+          .select({ id: listing.id })
+          .from(listing)
+          .where(inArray(listing.business_section_id, sectionIds))
+      : [];
+  const listingIds = listingRows.map((r) => r.id);
+
+  // Service forms for those listings
+  const formRows =
+    listingIds.length > 0
+      ? await db
+          .select({ id: service_forms.id })
+          .from(service_forms)
+          .where(inArray(service_forms.listing_id, listingIds))
+      : [];
+  const formIds = formRows.map((r) => r.id);
+
+  // Delete in reverse FK order — do NOT touch businesses or profiles
+
+  // 1. escrow_transaction_messages
+  if (escrowIds.length > 0) {
+    await db
+      .delete(escrow_transaction_messages)
+      .where(inArray(escrow_transaction_messages.transaction_id, escrowIds));
+  }
+
+  // 2. arbitration_evidence
+  if (escrowIds.length > 0) {
+    await db
+      .delete(arbitration_evidence)
+      .where(inArray(arbitration_evidence.escrow_transaction_id, escrowIds));
+  }
+
+  // 3. arbitration_consent_requests
+  if (escrowIds.length > 0) {
+    await db
+      .delete(arbitration_consent_requests)
+      .where(
+        inArray(arbitration_consent_requests.escrow_transaction_id, escrowIds),
+      );
+  }
+
+  // 4. service_milestone_allocations (by quote_id)
+  if (quoteIds.length > 0) {
+    await db
+      .delete(service_milestone_allocations)
+      .where(inArray(service_milestone_allocations.quote_id, quoteIds));
+  }
+
+  // 5. escrow_transactions
+  if (escrowIds.length > 0) {
+    await db
+      .delete(escrow_transactions)
+      .where(inArray(escrow_transactions.id, escrowIds));
+  }
+
+  // 6. order_items
+  if (orderIds.length > 0) {
+    await db
+      .delete(order_items)
+      .where(inArray(order_items.order_id, orderIds));
+  }
+
+  // 7. orders
+  if (orderIds.length > 0) {
+    await db.delete(orders).where(inArray(orders.id, orderIds));
+  }
+
+  // 8. service_milestones (by quote_id)
+  if (quoteIds.length > 0) {
+    await db
+      .delete(service_milestones)
+      .where(inArray(service_milestones.quote_id, quoteIds));
+  }
+
+  // 9. quote_line_items
+  if (quoteIds.length > 0) {
+    await db
+      .delete(quote_line_items)
+      .where(inArray(quote_line_items.quote_id, quoteIds));
+  }
+
+  // 10. quotes
+  if (quoteIds.length > 0) {
+    await db.delete(quotes).where(inArray(quotes.id, quoteIds));
+  }
+
+  // 11. service_messages
+  if (convoIds.length > 0) {
+    await db
+      .delete(service_messages)
+      .where(inArray(service_messages.conversation_id, convoIds));
+  }
+
+  // 12. service_conversations
+  if (convoIds.length > 0) {
+    await db
+      .delete(service_conversations)
+      .where(inArray(service_conversations.id, convoIds));
+  }
+
+  // 13. service_form_fields
+  if (formIds.length > 0) {
+    await db
+      .delete(service_form_fields)
+      .where(inArray(service_form_fields.form_id, formIds));
+  }
+
+  // 14. service_forms
+  if (listingIds.length > 0) {
+    await db
+      .delete(service_forms)
+      .where(inArray(service_forms.listing_id, listingIds));
+  }
+
+  // 15. product_cart rows for this business
+  if (listingIds.length > 0) {
+    await db
+      .delete(product_cart)
+      .where(inArray(product_cart.listing_id, listingIds));
+  }
+
+  // 16. listings
+  if (sectionIds.length > 0) {
+    await db.delete(listing).where(inArray(listing.id, listingIds));
+  }
+
+  // 17. business_sections
   await db
-    .delete(businesses)
-    .where(eq(businesses.id, DEMO.BUSINESS_ID));
+    .delete(business_sections)
+    .where(eq(business_sections.business_id, DEMO.BUSINESS_ID));
+
   console.log("✓ reset complete");
 }
 
@@ -196,6 +380,44 @@ async function seedCatalogue() {
         placeholder: "e.g. 2 weeks, end of July",
         required: true,
         display_order: 2,
+      },
+    ])
+    .onConflictDoNothing();
+
+  // Product cart rows — 2 items so the buyer's cart page renders with content
+  const CART_ITEM_1 = "de70de70-0000-4000-8000-000000000100";
+  const CART_ITEM_2 = "de70de70-0000-4000-8000-000000000101";
+
+  await db
+    .insert(product_cart)
+    .values([
+      {
+        id: CART_ITEM_1,
+        listing_id: SEED_IDS.PRODUCT_LISTING,
+        business_id: DEMO.BUSINESS_ID,
+        profile_id: DEMO.BUYER_PROFILE_ID,
+        quantity: 1,
+        customization_key: "colour:tan|monogram:none",
+        selected_customisations: [
+          { groupId: "colour", optionId: "tan", priceModifier: 0 },
+          { groupId: "monogram", optionId: "none", priceModifier: 0 },
+        ],
+        calculated_unit_price: "350.00",
+        line_total: "350.00",
+      },
+      {
+        id: CART_ITEM_2,
+        listing_id: SEED_IDS.PRODUCT_LISTING,
+        business_id: DEMO.BUSINESS_ID,
+        profile_id: DEMO.BUYER_PROFILE_ID,
+        quantity: 1,
+        customization_key: "colour:cognac|monogram:initials",
+        selected_customisations: [
+          { groupId: "colour", optionId: "cognac", priceModifier: 50 },
+          { groupId: "monogram", optionId: "initials", priceModifier: 80 },
+        ],
+        calculated_unit_price: "480.00",
+        line_total: "480.00",
       },
     ])
     .onConflictDoNothing();
