@@ -10,7 +10,9 @@ export const sectionSchema = z.object({
     .string()
     .max(500, { message: "Description must not exceed 500 characters" })
     .default(""),
-  type: z.string().default("menu"),
+  type: z.enum(["product", "service"], {
+    message: "Please select whether this section is for products or services",
+  }),
 });
 
 export type Section = z.infer<typeof sectionSchema>;

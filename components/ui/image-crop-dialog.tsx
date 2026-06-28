@@ -105,7 +105,7 @@ export function ImageCropDialog({
 
         {/* Crop area - react-easy-crop handles panning and zooming natively */}
         <div
-          className="relative w-full overflow-hidden rounded-md bg-gray-900"
+          className="relative w-full overflow-hidden rounded-md bg-slate-900"
           style={{ height: "320px" }}
         >
           <Cropper

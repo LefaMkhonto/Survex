@@ -18,6 +18,18 @@ export const businessOnboardingSchema = z
     header_image: z
       .string()
       .min(1, { message: "Please upload a header image" }),
+    city: z
+      .string()
+      .max(100, { message: "City must not exceed 100 characters" })
+      .optional(),
+    suburb: z
+      .string()
+      .max(100, { message: "Suburb must not exceed 100 characters" })
+      .optional(),
+    province: z
+      .string()
+      .max(100, { message: "Province must not exceed 100 characters" })
+      .optional(),
     delivery: z.boolean(),
     deliveryFee: z
       .string()

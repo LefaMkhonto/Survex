@@ -7,6 +7,9 @@ const BUCKET_NAME = "A-Class";
 export const STORAGE_BUCKETS = {
   businessImages: "business-images",
   listingImages: "listing-images",
+  // Private bucket for arbitration evidence files. Must be created in Supabase
+  // dashboard: Storage → New bucket → "dispute-evidence" → Private.
+  disputeEvidence: "dispute-evidence",
 } as const;
 
 const IMAGE_MIME_EXTENSION_MAP: Record<string, string> = {
@@ -39,6 +42,50 @@ const buildPublicObjectPath = (
   filePrefix: string,
   extension: string,
 ) => `${folder}/${filePrefix}-${Date.now()}.${extension}`;
+
+const extractStoragePathFromUrl = (urlValue: string, bucket: string) => {
+  try {
+    const url = new URL(urlValue);
+    const publicMarker = `/storage/v1/object/public/${bucket}/`;
+    const signedMarker = `/storage/v1/object/sign/${bucket}/`;
+
+    const publicIndex = url.pathname.indexOf(publicMarker);
+    if (publicIndex !== -1) {
+      return decodeURIComponent(
+        url.pathname.slice(publicIndex + publicMarker.length),
+      );
+    }
+
+    const signedIndex = url.pathname.indexOf(signedMarker);
+    if (signedIndex !== -1) {
+      return decodeURIComponent(
+        url.pathname.slice(signedIndex + signedMarker.length),
+      );
+    }
+
+    return "";
+  } catch {
+    return "";
+  }
+};
+
+export const getStoragePathFromReference = (
+  filePathOrUrl: string,
+  bucket: string,
+) => {
+  if (!filePathOrUrl) {
+    return "";
+  }
+
+  if (
+    filePathOrUrl.startsWith("http://") ||
+    filePathOrUrl.startsWith("https://")
+  ) {
+    return extractStoragePathFromUrl(filePathOrUrl, bucket);
+  }
+
+  return filePathOrUrl;
+};
 
 export const uploadPublicImageFromDataUrl = async ({
   supabase,
@@ -86,19 +133,7 @@ export const getStoragePathFromPublicUrl = (
   publicUrl: string,
   bucket: string,
 ) => {
-  try {
-    const url = new URL(publicUrl);
-    const marker = `/storage/v1/object/public/${bucket}/`;
-    const markerIndex = url.pathname.indexOf(marker);
-
-    if (markerIndex === -1) {
-      return "";
-    }
-
-    return decodeURIComponent(url.pathname.slice(markerIndex + marker.length));
-  } catch {
-    return "";
-  }
+  return extractStoragePathFromUrl(publicUrl, bucket);
 };
 
 export const deletePublicImageByUrl = async ({
@@ -120,6 +155,71 @@ export const deletePublicImageByUrl = async ({
   if (error) {
     console.error("Failed to delete image from storage:", error);
   }
+};
+
+export const deleteImageByReference = async ({
+  supabase,
+  bucket,
+  filePathOrUrl,
+}: {
+  supabase: SupabaseClient;
+  bucket: string;
+  filePathOrUrl: string;
+}) => {
+  const filePath = getStoragePathFromReference(filePathOrUrl, bucket);
+  if (!filePath) {
+    return;
+  }
+
+  const { error } = await supabase.storage.from(bucket).remove([filePath]);
+
+  if (error) {
+    console.error("Failed to delete image from storage:", error);
+  }
+};
+
+export const getSignedUrlForBucketFile = async ({
+  bucket,
+  filePathOrUrl,
+  expiresIn = 3600,
+}: {
+  bucket: string;
+  filePathOrUrl: string;
+  expiresIn?: number;
+}): Promise<string> => {
+  const filePath = getStoragePathFromReference(filePathOrUrl, bucket);
+  if (!filePath) {
+    return "";
+  }
+
+  const supabase = getServerSupabaseClient();
+  const { data, error } = await supabase.storage
+    .from(bucket)
+    .createSignedUrl(filePath, expiresIn);
+
+  if (error) {
+    throw new Error(`Failed to create signed URL: ${error.message}`);
+  }
+
+  return data?.signedUrl || "";
+};
+
+export const getPublicUrlForBucketFile = ({
+  bucket,
+  filePathOrUrl,
+}: {
+  bucket: string;
+  filePathOrUrl: string;
+}): string => {
+  const filePath = getStoragePathFromReference(filePathOrUrl, bucket);
+  if (!filePath) {
+    return "";
+  }
+
+  const supabase = getServerSupabaseClient();
+  const { data } = supabase.storage.from(bucket).getPublicUrl(filePath);
+
+  return data?.publicUrl || "";
 };
 
 /**

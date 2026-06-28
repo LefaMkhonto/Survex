@@ -1,0 +1,2 @@
+ALTER TABLE "service_milestone_allocations" ADD COLUMN "attempt_count" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "tradesafe_reconciliation_jobs" ADD COLUMN "job_type" text DEFAULT 'poll_state_sync' NOT NULL;

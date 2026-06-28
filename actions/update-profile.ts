@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { db } from "@/src/db";
 import { profiles } from "@/src/db/schema";
 import { eq } from "drizzle-orm";
+import { cookies } from "next/headers";
 
 export const updateProfile = async (
   values: z.infer<typeof customerOnboardingSchema>,
@@ -44,6 +45,10 @@ export const updateProfile = async (
         updated_at: new Date().toISOString(),
       })
       .where(eq(profiles.id, userId));
+
+    // Clear the return-to cookie now that onboarding is done.
+    const cookieStore = await cookies();
+    cookieStore.delete("survex_return_to");
 
     return { success: "Profile updated successfully" };
   } catch (error: any) {

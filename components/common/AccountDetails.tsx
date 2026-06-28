@@ -18,18 +18,18 @@ export default function AccountDetails(props: AccountDetailsProps) {
 
   return (
     <div className="flex flex-col items-center w-full">
-      <div className="flex flex-col justify-center items-center rounded-lg p-6 md:p-8 bg-white shadow-md border border-gray-200 w-full max-w-3xl">
+      <div className="flex flex-col justify-center items-center rounded-xl p-6 md:p-8 bg-white shadow-sm border border-slate-200 w-full max-w-3xl">
         <div className="flex flex-col w-full mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">Username</h2>
+          <h2 className="text-lg font-semibold text-slate-900 mb-3">Username</h2>
           <div className="flex items-center gap-4 flex-wrap">
             <Input
               placeholder={props.name + " " + props.surname}
               disabled
-              className="flex-1 min-w-[200px] bg-gray-50"
+              className="flex-1 min-w-50 bg-slate-50"
             />
             <Button
               asChild
-              className="bg-green-600 hover:bg-green-700 font-semibold"
+              className="font-semibold"
             >
               <Link href="/account-details/change-username">Change</Link>
             </Button>
@@ -37,15 +37,15 @@ export default function AccountDetails(props: AccountDetailsProps) {
         </div>
 
         <div className="flex flex-col w-full mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">Password</h2>
+          <h2 className="text-lg font-semibold text-slate-900 mb-3">Password</h2>
           <div className="flex items-center gap-4 flex-wrap">
             <Input
               placeholder="********"
-              className="flex-1 min-w-[200px] bg-gray-50"
+              className="flex-1 min-w-50 bg-slate-50"
               disabled
             />
             <Button
-              className="bg-green-600 hover:bg-green-700 font-semibold"
+              className="font-semibold"
               onClick={async () => {
                 await signOut({ redirect: false }); // prevent automatic redirect
                 router.push("/reset");

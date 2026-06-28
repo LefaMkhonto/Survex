@@ -5,6 +5,7 @@ import { db } from "@/src/db";
 import { listing } from "@/src/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { deleteImageByReference, STORAGE_BUCKETS } from "@/src/lib/storage";
 
 export const deleteListing = async (
   listingId: string,
@@ -34,6 +35,14 @@ export const deleteListing = async (
 
     if (!existingListing || existingListing.business_id !== userBusiness.id) {
       return { error: "Listing not found or access denied" };
+    }
+
+    if (existingListing.image_url) {
+      await deleteImageByReference({
+        supabase,
+        bucket: STORAGE_BUCKETS.listingImages,
+        filePathOrUrl: existingListing.image_url,
+      });
     }
 
     // Delete listing

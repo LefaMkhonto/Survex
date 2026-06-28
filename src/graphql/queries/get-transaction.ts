@@ -8,7 +8,7 @@ const getTransactionQuery = gql`
       title
       description
       auxiliaryData
-      status
+      state
       parties {
         id
         role
@@ -23,7 +23,10 @@ const getTransactionQuery = gql`
       }
       allocations {
         id
+        title
+        description
         value
+        state
       }
     }
   }

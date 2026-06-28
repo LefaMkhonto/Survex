@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import {
   Form,
@@ -50,11 +51,12 @@ export default function NewPasswordForm() {
   }
 
   return (
-    <div className="flex items-center justify-center h-screen bg-white">
-      <div className="flex flex-col rounded-xl p-4  ring-1 ring-black max-w-125">
+    <div className="flex items-center justify-center min-h-screen bg-white">
+      <Card className="w-full max-w-md mx-4">
+        <CardContent className="p-6">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <h2 className="text-lg font-medium">Enter a new Password</h2>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <h2 className="text-2xl font-bold">Enter a new Password</h2>
             <FormField
               control={form.control}
               name="Password"
@@ -72,7 +74,7 @@ export default function NewPasswordForm() {
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-2 top-2 text-gray-600"
+                        className="absolute right-2 top-2 text-slate-600"
                         aria-label={
                           showPassword ? "Hide password" : "Show password"
                         }
@@ -89,7 +91,7 @@ export default function NewPasswordForm() {
             <FormError message={error} />
             <FormSuccess message={success} />
             <Button
-              className="bg-green-600 hover:bg-green-400 w-full"
+              className="w-full"
               type="submit"
               disabled={isPending}
             >
@@ -97,7 +99,7 @@ export default function NewPasswordForm() {
             </Button>
             <div>
               <Button
-                className="outline-green-600 hover:bg-green-100 font-normal w-full"
+                className="w-full font-normal"
                 asChild
                 variant="outline"
               >
@@ -106,7 +108,8 @@ export default function NewPasswordForm() {
             </div>
           </form>
         </Form>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

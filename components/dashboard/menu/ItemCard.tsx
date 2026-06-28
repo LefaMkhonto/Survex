@@ -25,7 +25,7 @@ export default function ItemCard({
       <CardContent className="p-4">
         <div className="flex gap-4">
           {imageUrl && (
-            <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 shrink-0">
+            <div className="w-16 h-16 rounded-lg overflow-hidden bg-slate-100 shrink-0">
               <img
                 src={imageUrl}
                 alt={title}
@@ -47,11 +47,11 @@ export default function ItemCard({
               R{parseFloat(price).toFixed(2)}
             </p>
             {description && (
-              <p className="text-xs text-gray-600 line-clamp-2 mb-1">
+              <p className="text-xs text-slate-600 line-clamp-2 mb-1">
                 {description}
               </p>
             )}
-            <div className="flex items-center gap-2 text-xs text-gray-500">
+            <div className="flex items-center gap-2 text-xs text-slate-500">
               {preparationTime && <span>⏱️ {preparationTime}</span>}
               <Badge
                 variant={availability ? "default" : "destructive"}

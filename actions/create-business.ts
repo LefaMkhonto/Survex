@@ -44,6 +44,9 @@ export const createBusiness = async (
       description,
       logo_url,
       header_image,
+      city,
+      suburb,
+      province,
       delivery,
       deliveryFee,
       conditional_delivery,
@@ -52,10 +55,10 @@ export const createBusiness = async (
     } = validatedFields.data;
 
     // Upload logo image to Supabase Storage
-    let logoUrl = "";
+    let logoPath = "";
     if (logo_url && logo_url !== "") {
       try {
-        const { publicUrl } = await uploadPublicImageFromDataUrl({
+        const { path } = await uploadPublicImageFromDataUrl({
           supabase,
           bucket: STORAGE_BUCKETS.businessImages,
           folder: "logos",
@@ -63,7 +66,7 @@ export const createBusiness = async (
           dataUrl: logo_url,
         });
 
-        logoUrl = publicUrl;
+        logoPath = path;
       } catch (error: any) {
         console.error("Logo conversion error:", error);
         return { error: "Failed to process logo image" };
@@ -71,10 +74,10 @@ export const createBusiness = async (
     }
 
     // Upload header image to Supabase Storage
-    let headerUrl = "";
+    let headerPath = "";
     if (header_image && header_image !== "") {
       try {
-        const { publicUrl } = await uploadPublicImageFromDataUrl({
+        const { path } = await uploadPublicImageFromDataUrl({
           supabase,
           bucket: STORAGE_BUCKETS.businessImages,
           folder: "headers",
@@ -82,7 +85,7 @@ export const createBusiness = async (
           dataUrl: header_image,
         });
 
-        headerUrl = publicUrl;
+        headerPath = path;
       } catch (error: any) {
         console.error("Header conversion error:", error);
         return { error: "Failed to process header image" };
@@ -94,8 +97,11 @@ export const createBusiness = async (
       name,
       category: categories,
       description,
-      logo_url: logoUrl,
-      header_image: headerUrl,
+      logo_url: logoPath,
+      header_image: headerPath,
+      city: city || "",
+      suburb: suburb || "",
+      province: province || "",
       delivery,
       delivery_fee: delivery && deliveryFee ? deliveryFee : undefined,
       conditional_delivery,

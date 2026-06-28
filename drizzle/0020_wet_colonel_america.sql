@@ -1,0 +1,1 @@
+ALTER TABLE "escrow_transaction_messages" ADD COLUMN "message_type" text DEFAULT 'system' NOT NULL;

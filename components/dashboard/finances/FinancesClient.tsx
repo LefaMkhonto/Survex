@@ -37,6 +37,7 @@ interface FinancesClientProps {
   familyName: string;
   balance: number;
   bankAccount: BankAccount | null;
+  banks: { value: string; label: string }[];
 }
 
 export default function FinancesClient({
@@ -44,6 +45,7 @@ export default function FinancesClient({
   familyName,
   balance,
   bankAccount,
+  banks,
 }: FinancesClientProps) {
   const [updateFeedback, setUpdateFeedback] = useState<{ success?: string; error?: string } | null>(null);
   const [withdrawFeedback, setWithdrawFeedback] = useState<{ success?: string; error?: string } | null>(null);
@@ -211,14 +213,9 @@ export default function FinancesClient({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="ABSA">ABSA</SelectItem>
-                      <SelectItem value="FNB">FNB</SelectItem>
-                      <SelectItem value="NEDBANK">Nedbank</SelectItem>
-                      <SelectItem value="STANDARD_BANK">Standard Bank</SelectItem>
-                      <SelectItem value="CAPITEC">Capitec</SelectItem>
-                      <SelectItem value="TYMEBANK">TymeBank</SelectItem>
-                      <SelectItem value="INVESTEC">Investec</SelectItem>
-                      <SelectItem value="AFRICAN_BANK">African Bank</SelectItem>
+                      {banks.map((b) => (
+                        <SelectItem key={b.value} value={b.value}>{b.label}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

@@ -34,44 +34,21 @@ import { FormSuccess } from "@/components/custom/customFormSuccess";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-const GENDERS = [
-  { value: "male", label: "Male" },
-  { value: "female", label: "Female" },
-  { value: "non-binary", label: "Non-binary" },
-  { value: "prefer-not-to-say", label: "Prefer not to say" },
-];
+type LookupOption = { value: string; label: string };
 
-const ETHNICITIES = [
-  { value: "black-african", label: "Black African" },
-  { value: "coloured", label: "Coloured" },
-  { value: "indian-asian", label: "Indian/Asian" },
-  { value: "white", label: "White" },
-  { value: "other", label: "Other" },
-];
-
-const EMPLOYMENT_STATUS = [
-  { value: "employed", label: "Employed" },
-  { value: "unemployed", label: "Unemployed" },
-  { value: "self-employed", label: "Self-employed" },
-  { value: "student", label: "Student" },
-  { value: "retired", label: "Retired" },
-  { value: "other", label: "Other" },
-  { value: "prefer-not-to-say", label: "Prefer not to say" },
-];
-
-const PROVINCES = [
-  { value: "eastern-cape", label: "Eastern Cape" },
-  { value: "free-state", label: "Free State" },
-  { value: "gauteng", label: "Gauteng" },
-  { value: "kwazulu-natal", label: "KwaZulu-Natal" },
-  { value: "limpopo", label: "Limpopo" },
-  { value: "mpumalanga", label: "Mpumalanga" },
-  { value: "northern-cape", label: "Northern Cape" },
-  { value: "north-west", label: "North West" },
-  { value: "western-cape", label: "Western Cape" },
-];
-
-export default function CustomerOnboardingForm() {
+export default function CustomerOnboardingForm({
+  returnTo,
+  genders,
+  ethnicities,
+  employmentStatuses,
+  provinces,
+}: {
+  returnTo?: string;
+  genders: LookupOption[];
+  ethnicities: LookupOption[];
+  employmentStatuses: LookupOption[];
+  provinces: LookupOption[];
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | undefined>("");
@@ -127,7 +104,7 @@ export default function CustomerOnboardingForm() {
         } else if (result.success) {
           setSuccess(result.success);
           setTimeout(() => {
-            router.push("/browse");
+            router.push(returnTo || "/customer-dashboard");
           }, 1500);
         }
       } catch (err) {
@@ -136,9 +113,27 @@ export default function CustomerOnboardingForm() {
     });
   };
 
+  const handleFormSubmit = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ): Promise<void> => {
+    // Always take control of submit so moving to step 2 never triggers final save.
+    event.preventDefault();
+
+    if (isPending) {
+      return;
+    }
+
+    if (currentStep === 1) {
+      await handleNextStep();
+      return;
+    }
+
+    await form.handleSubmit(onSubmit)();
+  };
+
   return (
     <form
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={handleFormSubmit}
       className="w-full max-w-2xl mx-auto space-y-6"
     >
       {/* Step 1: Personal Information */}
@@ -182,7 +177,7 @@ export default function CustomerOnboardingForm() {
                     <SelectValue placeholder="Select your gender" />
                   </SelectTrigger>
                   <SelectContent>
-                    {GENDERS.map((gender) => (
+                    {genders.map((gender) => (
                       <SelectItem key={gender.value} value={gender.value}>
                         {gender.label}
                       </SelectItem>
@@ -212,7 +207,7 @@ export default function CustomerOnboardingForm() {
                     <SelectValue placeholder="Select your ethnicity" />
                   </SelectTrigger>
                   <SelectContent>
-                    {ETHNICITIES.map((ethnicity) => (
+                    {ethnicities.map((ethnicity) => (
                       <SelectItem key={ethnicity.value} value={ethnicity.value}>
                         {ethnicity.label}
                       </SelectItem>
@@ -242,7 +237,7 @@ export default function CustomerOnboardingForm() {
                     <SelectValue placeholder="Select your employment status" />
                   </SelectTrigger>
                   <SelectContent>
-                    {EMPLOYMENT_STATUS.map((status) => (
+                    {employmentStatuses.map((status) => (
                       <SelectItem key={status.value} value={status.value}>
                         {status.label}
                       </SelectItem>
@@ -339,7 +334,7 @@ export default function CustomerOnboardingForm() {
                     <SelectValue placeholder="Select your province" />
                   </SelectTrigger>
                   <SelectContent>
-                    {PROVINCES.map((province) => (
+                    {provinces.map((province) => (
                       <SelectItem key={province.value} value={province.value}>
                         {province.label}
                       </SelectItem>
@@ -391,10 +386,8 @@ export default function CustomerOnboardingForm() {
 
         {currentStep === 1 ? (
           <Button
-            type="button"
-            onClick={handleNextStep}
+            type="submit"
             disabled={isPending}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
           >
             Next
           </Button>
@@ -402,7 +395,6 @@ export default function CustomerOnboardingForm() {
           <Button
             type="submit"
             disabled={isPending}
-            className="bg-green-600 hover:bg-green-700 text-white"
           >
             {isPending ? "Completing..." : "Complete Profile"}
           </Button>
@@ -413,12 +405,12 @@ export default function CustomerOnboardingForm() {
       <div className="flex justify-center gap-2 mt-6">
         <div
           className={`h-2 w-8 rounded-full ${
-            currentStep >= 1 ? "bg-blue-600" : "bg-gray-300"
+            currentStep >= 1 ? "bg-primary" : "bg-slate-200"
           }`}
         />
         <div
           className={`h-2 w-8 rounded-full ${
-            currentStep >= 2 ? "bg-blue-600" : "bg-gray-300"
+            currentStep >= 2 ? "bg-primary" : "bg-slate-200"
           }`}
         />
       </div>

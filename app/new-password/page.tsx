@@ -6,9 +6,5 @@ export const metadata: Metadata = {
 };
 
 export default async function NewPasswordPage() {
-  return (
-    <div className="mx-4">
-      <NewPasswordForm />
-    </div>
-  );
+  return <NewPasswordForm />;
 }

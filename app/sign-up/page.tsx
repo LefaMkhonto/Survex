@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { Suspense } from "react";
 import SignUpForm from "@/components/forms/SignUpForm";
 
 export const metadata: Metadata = {
@@ -7,8 +8,8 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   return (
-    <div className="mx-4">
+    <Suspense>
       <SignUpForm />
-    </div>
+    </Suspense>
   );
 }

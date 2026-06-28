@@ -1,3 +1,5 @@
+// will release the funds immediately to the buyer.
+
 import { gql } from "graphql-request";
 import { getTradeSafeClient } from "@/src/lib/tradesafe-client";
 
@@ -11,11 +13,12 @@ const mutation = gql`
 `;
 
 export async function allocationStartDelivery(input: {
-  id: string | null | undefined;
+  allocationId: string | null | undefined;
+  bearerToken?: string | null | undefined;
 }) {
-  const client = await getTradeSafeClient();
+  const client = await getTradeSafeClient(input.bearerToken ?? undefined);
   const variables = {
-    id: input.id,
+    id: input.allocationId,
   };
 
   const data = await client.request(mutation, variables);

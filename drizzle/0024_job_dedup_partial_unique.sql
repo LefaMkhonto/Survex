@@ -1,0 +1,2 @@
+ALTER TABLE "tradesafe_reconciliation_jobs" DROP CONSTRAINT "tradesafe_job_dedup_idx";--> statement-breakpoint
+CREATE UNIQUE INDEX "tradesafe_job_dedup_pending_idx" ON "tradesafe_reconciliation_jobs" USING btree ("allocation_id","job_type") WHERE "tradesafe_reconciliation_jobs"."status" = 'pending';

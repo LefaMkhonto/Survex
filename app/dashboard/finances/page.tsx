@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/src/db";
-import { profiles } from "@/src/db/schema";
-import { eq } from "drizzle-orm";
+import { profiles, banks } from "@/src/db/schema";
+import { eq, asc } from "drizzle-orm";
 import { getClientToken } from "@/src/graphql/queries/get-client-token";
 import FinancesClient from "@/components/dashboard/finances/FinancesClient";
 
@@ -30,6 +30,8 @@ export default async function BusinessFinancesPage() {
     );
   }
 
+  const bankList = await db.select({ value: banks.value, label: banks.label }).from(banks).orderBy(asc(banks.label));
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let tokenData: any;
   try {
@@ -55,6 +57,7 @@ export default async function BusinessFinancesPage() {
         familyName={tokenData?.user?.familyName ?? ""}
         balance={tokenData?.balance ?? 0}
         bankAccount={tokenData?.bankAccount ?? null}
+        banks={bankList}
       />
     </div>
   );

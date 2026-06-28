@@ -67,6 +67,9 @@ export function BusinessOnboardingForm() {
       description: "",
       logo_url: "",
       header_image: "",
+      city: "",
+      suburb: "",
+      province: "",
       delivery: false,
       conditional_delivery: false,
       deliveryFee: "",
@@ -124,7 +127,7 @@ export function BusinessOnboardingForm() {
 
     switch (step) {
       case 1:
-        fieldsToValidate = ["name", "categories", "description"];
+        fieldsToValidate = ["name", "categories", "description", "city", "suburb", "province"];
         break;
       case 2:
         fieldsToValidate = ["logo_url", "header_image"];
@@ -188,13 +191,13 @@ export function BusinessOnboardingForm() {
       <div className="space-y-6">
         {/* Progress Bar */}
         <div className="space-y-2">
-          <div className="flex justify-between text-sm text-gray-700">
+          <div className="flex justify-between text-sm text-slate-700">
             <span>Step {currentStep} of 3</span>
             <span>{Math.round(progressPercentage)}%</span>
           </div>
-          <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
             <div
-              className="h-full bg-green-600 transition-all duration-300"
+              className="h-full bg-primary transition-all duration-300"
               style={{ width: `${progressPercentage}%` }}
             />
           </div>
@@ -245,7 +248,7 @@ export function BusinessOnboardingForm() {
                           {categories.product &&
                             categories.product.length > 0 && (
                               <div className="space-y-3">
-                                <h3 className="font-semibold text-gray-900">
+                                <h3 className="font-semibold text-slate-900">
                                   Products
                                 </h3>
                                 <div className="space-y-3">
@@ -301,7 +304,7 @@ export function BusinessOnboardingForm() {
                           {categories.service &&
                             categories.service.length > 0 && (
                               <div className="space-y-3">
-                                <h3 className="font-semibold text-gray-900">
+                                <h3 className="font-semibold text-slate-900">
                                   Services
                                 </h3>
                                 <div className="space-y-3">
@@ -366,7 +369,7 @@ export function BusinessOnboardingForm() {
                   className={`-mt-4 text-sm ${
                     (form.watch("categories")?.length ?? 0) >= 5
                       ? "text-orange-600 font-medium"
-                      : "text-gray-500"
+                      : "text-slate-500"
                   }`}
                 >
                   {form.watch("categories")?.length ?? 0} / 5 categories
@@ -394,6 +397,91 @@ export function BusinessOnboardingForm() {
                     </FormItem>
                   )}
                 />
+
+                {/* Location */}
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="font-semibold text-slate-900">Location <span className="text-slate-400 font-normal text-sm">(optional)</span></h3>
+                    <p className="text-sm text-slate-500 mt-0.5">Helps customers know where your business is based.</p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="suburb"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Suburb</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="e.g., Sandton"
+                              {...field}
+                              disabled={isPending}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="city"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>City / Town</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="e.g., Johannesburg"
+                              {...field}
+                              disabled={isPending}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="province"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Province</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value || ""}
+                          disabled={isPending}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select a province" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {[
+                              "Eastern Cape",
+                              "Free State",
+                              "Gauteng",
+                              "KwaZulu-Natal",
+                              "Limpopo",
+                              "Mpumalanga",
+                              "Northern Cape",
+                              "North West",
+                              "Western Cape",
+                            ].map((p) => (
+                              <SelectItem key={p} value={p}>
+                                {p}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
             )}
 
@@ -419,7 +507,7 @@ export function BusinessOnboardingForm() {
                             className="cursor-pointer"
                           />
                           {logoPreview && (
-                            <div className="relative w-40 h-40 border rounded-lg overflow-hidden bg-gray-100">
+                            <div className="relative w-40 h-40 border rounded-lg overflow-hidden bg-slate-100">
                               <img
                                 src={logoPreview}
                                 alt="Logo preview"
@@ -454,7 +542,7 @@ export function BusinessOnboardingForm() {
                             className="cursor-pointer"
                           />
                           {headerPreview && (
-                            <div className="relative w-full h-40 border rounded-lg overflow-hidden bg-gray-100">
+                            <div className="relative w-full h-40 border rounded-lg overflow-hidden bg-slate-100">
                               <img
                                 src={headerPreview}
                                 alt="Header preview"
@@ -661,7 +749,7 @@ export function BusinessOnboardingForm() {
                   type="button"
                   onClick={handleNext}
                   disabled={isPending}
-                  className="flex-1 bg-green-600 hover:bg-green-700"
+                  className="flex-1"
                 >
                   Next
                 </Button>
@@ -669,7 +757,7 @@ export function BusinessOnboardingForm() {
                 <Button
                   type="submit"
                   disabled={isPending}
-                  className="flex-1 bg-green-600 hover:bg-green-700"
+                  className="flex-1"
                 >
                   {isPending ? "Creating Business..." : "Complete Setup"}
                 </Button>

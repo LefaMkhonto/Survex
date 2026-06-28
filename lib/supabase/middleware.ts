@@ -42,10 +42,14 @@ export async function updateSession(request: NextRequest) {
 
   // Define protected routes
   const isDashboardRoute = path.startsWith("/dashboard");
+  const isCustomerDashboardRoute = path.startsWith("/customer-dashboard");
   const isOnboardingRoute = path.startsWith("/onboarding");
   const isCustomerOnboardingRoute = path.startsWith("/customer-onboarding");
 
   // Define auth routes (should redirect if already logged in)
+  // NOTE: /account-details is intentionally NOT an auth route — it is a
+  // settings page for logged-in users (linked from the customer dashboard).
+  // Listing it here previously redirected authenticated users away from it.
   const isAuthRoute =
     path === "/login" ||
     path === "/sign-up" ||
@@ -55,18 +59,45 @@ export async function updateSession(request: NextRequest) {
   // Redirect to login if accessing protected routes without authentication
   if (
     !user &&
-    (isDashboardRoute || isOnboardingRoute || isCustomerOnboardingRoute)
+    (isDashboardRoute ||
+      isCustomerDashboardRoute ||
+      isOnboardingRoute ||
+      isCustomerOnboardingRoute)
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
   }
 
-  // Redirect to dashboard if accessing auth routes while logged in
+  // Redirect logged-in users away from auth pages to role-aware home routing
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = "/";
     return NextResponse.redirect(url);
+  }
+
+  // Profile completeness gate: force incomplete profiles to /complete-profile.
+  // Reads user_metadata (already loaded by getUser() above — no extra call).
+  // Excluded: /auth/* (OAuth callback must finish before we can check),
+  // and /complete-profile itself (avoids infinite redirect).
+  if (user && !path.startsWith("/auth/") && path !== "/complete-profile") {
+    const meta = user.user_metadata as Record<string, unknown> | null;
+    const isIncomplete = !meta?.name || !meta?.surname || !meta?.phone_number;
+
+    if (isIncomplete) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/complete-profile";
+      const redirectResponse = NextResponse.redirect(url);
+      // Preserve the storefront path so after onboarding the user returns there.
+      if (path.startsWith("/browse/")) {
+        redirectResponse.cookies.set("survex_return_to", path, {
+          path: "/",
+          maxAge: 60 * 60,
+          sameSite: "lax",
+        });
+      }
+      return redirectResponse;
+    }
   }
 
   return supabaseResponse;

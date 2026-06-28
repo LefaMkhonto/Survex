@@ -1,4 +1,4 @@
-import EmailFooter from "@/components/email-components/EmailFooter";
+import EmailFooter from "../email-components/EmailFooter";
 import {
   Body,
   Button,

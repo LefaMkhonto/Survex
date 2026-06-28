@@ -4,7 +4,7 @@ import * as z from "zod";
 import { sectionSchema } from "@/validation/section";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/src/db";
-import { business_sections } from "@/src/db/schema";
+import { business_sections, listing } from "@/src/db/schema";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
@@ -58,6 +58,12 @@ export const updateSection = async (
         updated_at: new Date().toISOString(),
       })
       .where(eq(business_sections.id, sectionId));
+
+    // Keep all existing items aligned with this section's type.
+    await db
+      .update(listing)
+      .set({ type })
+      .where(eq(listing.business_section_id, sectionId));
 
     revalidatePath("/dashboard/menu");
     return { success: "Section updated successfully!" };

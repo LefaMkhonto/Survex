@@ -1,0 +1,1295 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Paperclip, Star, X } from "lucide-react";
+import { TransactionProgress } from "@/components/common/allocation-progress";
+import { isQuoteInactiveForReview } from "@/src/lib/quote-review";
+
+type ConversationMessage = {
+  id: string;
+  sender_profile_id: string;
+  sender_role: string;
+  body: string;
+  image_urls?: string[] | null;
+  created_at: string;
+};
+
+type FormResponse = {
+  field_key: string;
+  response_value: string | null;
+  response_values: string[] | null;
+};
+
+type FormSubmission = {
+  id: string;
+  submitted_at: string;
+  form_snapshot: {
+    form?: {
+      title?: string;
+      description?: string;
+    };
+    fields?: Array<{
+      fieldKey?: string;
+      label?: string;
+      fieldType?: string;
+    }>;
+  };
+  responses: FormResponse[];
+};
+
+type QuoteLineItem = {
+  id: string;
+  description: string;
+  amount: string;
+  quantity?: string | null;
+  unit_price?: string | null;
+  line_total?: string | null;
+};
+
+type QuoteMilestone = {
+  id: string;
+  title: string;
+  amount: string;
+  status: string;
+  expected_date?: string | null;
+};
+
+type QuoteAllocation = {
+  id: string;
+  quote_id: string;
+  milestone_id: string;
+  sequence_number: number;
+  tradesafe_transaction_id: string;
+  tradesafe_allocation_id: string;
+  amount: string;
+  description: string;
+  metadata?: Record<string, unknown> | null;
+  state: string;
+  started_at?: string | null;
+  completed_at?: string | null;
+  released_at?: string | null;
+  cancelled_at?: string | null;
+  deadline?: string | null;
+};
+
+type QuoteCard = {
+  id: string;
+  status: string;
+  total: string;
+  reviewSubmitted?: boolean;
+  review?: {
+    id: string;
+    rating: number;
+    comment: string;
+  } | null;
+  notes: string | null;
+  terms: string | null;
+  lineItems: QuoteLineItem[];
+  milestones: QuoteMilestone[];
+  allocations: QuoteAllocation[];
+};
+
+interface ServiceConversationDetailProps {
+  conversationId: string;
+  listingTitle: string;
+  role: "BUSINESS" | "CUSTOMER";
+  currentUserId: string;
+  messages: ConversationMessage[];
+  submissions: FormSubmission[];
+  quotes: QuoteCard[];
+}
+
+type DraftLineItem = {
+  description: string;
+  quantity: string;
+  unitPrice: string;
+};
+
+type DraftMilestone = {
+  title: string;
+  amount: string;
+  expectedDate: string;
+};
+
+function formatDate(value: string | null | undefined) {
+  if (!value) return "-";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "-";
+  return parsed.toLocaleString();
+}
+
+function moneyToCents(value: string): number {
+  const normalized = Number(value || 0);
+  if (Number.isNaN(normalized)) return 0;
+  return Math.round(normalized * 100);
+}
+
+function getSenderLabel(roleValue: string, isOwnMessage: boolean) {
+  if (isOwnMessage) {
+    return "You";
+  }
+
+  return roleValue === "BUSINESS" ? "Business" : "Customer";
+}
+
+function getSenderInitials(label: string) {
+  return label
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() || "")
+    .join("");
+}
+
+export default function ServiceConversationDetail({
+  conversationId,
+  listingTitle,
+  role,
+  currentUserId,
+  messages,
+  submissions,
+  quotes,
+}: ServiceConversationDetailProps) {
+  const [draftMessage, setDraftMessage] = useState("");
+  const [draftImages, setDraftImages] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [quoteError, setQuoteError] = useState("");
+  const [quoteSubmitting, setQuoteSubmitting] = useState(false);
+  const [notes, setNotes] = useState("");
+  const [terms, setTerms] = useState("");
+  const [lineItems, setLineItems] = useState<DraftLineItem[]>([
+    { description: "", quantity: "1", unitPrice: "0" },
+  ]);
+  const [milestones, setMilestones] = useState<DraftMilestone[]>([
+    { title: "", amount: "0", expectedDate: "" },
+  ]);
+
+  const [actionBusyQuoteId, setActionBusyQuoteId] = useState("");
+  const [allocationBusyId, setAllocationBusyId] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [reviewSubmittingQuoteId, setReviewSubmittingQuoteId] = useState("");
+  const [reviewErrors, setReviewErrors] = useState<Record<string, string>>({});
+  const [reviewDrafts, setReviewDrafts] = useState<
+    Record<string, { rating: number; comment: string }>
+  >({});
+  const [pendingCommentAction, setPendingCommentAction] = useState<{
+    allocationId: string;
+    action: "dispute" | "acknowledge_dispute";
+  } | null>(null);
+  const [pendingComment, setPendingComment] = useState("");
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [requestChangesMap, setRequestChangesMap] = useState<
+    Record<string, string>
+  >({});
+
+  const latestSubmission = submissions[0] || null;
+
+  const responseLookup = useMemo(() => {
+    if (!latestSubmission) {
+      return new Map<string, FormResponse>();
+    }
+
+    return new Map(
+      latestSubmission.responses.map((response) => [
+        response.field_key,
+        response,
+      ]),
+    );
+  }, [latestSubmission]);
+
+  const quoteTotals = useMemo(() => {
+    const lineTotalCents = lineItems.reduce((sum, item) => {
+      const qty = Number(item.quantity || 0);
+      const unit = Number(item.unitPrice || 0);
+      if (Number.isNaN(qty) || Number.isNaN(unit)) {
+        return sum;
+      }
+      return sum + Math.round(qty * unit * 100);
+    }, 0);
+
+    const milestoneTotalCents = milestones.reduce(
+      (sum, item) => sum + moneyToCents(item.amount),
+      0,
+    );
+
+    return {
+      lineTotalCents,
+      milestoneTotalCents,
+    };
+  }, [lineItems, milestones]);
+
+  useEffect(() => {
+    setReviewDrafts(
+      Object.fromEntries(
+        quotes.map((quote) => [
+          quote.id,
+          quote.review ?? { rating: 5, comment: "" },
+        ]),
+      ),
+    );
+  }, [quotes]);
+
+  const addDraftImages = async (files: FileList | null) => {
+    if (!files?.length) return;
+
+    const remainingSlots = Math.max(0, 5 - draftImages.length);
+    const selectedFiles = Array.from(files).slice(0, remainingSlots);
+
+    const imageDataUrls = await Promise.all(
+      selectedFiles.map(
+        (file) =>
+          new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onerror = () => reject(new Error("Failed to read file"));
+            reader.readAsDataURL(file);
+          }),
+      ),
+    );
+
+    setDraftImages((prev) => [...prev, ...imageDataUrls].slice(0, 5));
+  };
+
+  const removeDraftImage = (index: number) => {
+    setDraftImages((prev) =>
+      prev.filter((_, imageIndex) => imageIndex !== index),
+    );
+  };
+
+  const addLineItem = () => {
+    setLineItems((prev) => [
+      ...prev,
+      { description: "", quantity: "1", unitPrice: "0" },
+    ]);
+  };
+
+  const removeLineItem = (index: number) => {
+    setLineItems((prev) => {
+      if (prev.length <= 1) return prev;
+      return prev.filter((_, i) => i !== index);
+    });
+  };
+
+  const addMilestone = () => {
+    setMilestones((prev) => [
+      ...prev,
+      { title: "", amount: "0", expectedDate: "" },
+    ]);
+  };
+
+  const removeMilestone = (index: number) => {
+    setMilestones((prev) => {
+      if (prev.length <= 1) return prev;
+      return prev.filter((_, i) => i !== index);
+    });
+  };
+
+  const sendMessage = async () => {
+    if (!draftMessage.trim() && draftImages.length === 0) {
+      setError("Message cannot be empty.");
+      return;
+    }
+
+    setError("");
+    setSending(true);
+
+    try {
+      const response = await fetch("/api/service/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          conversationId,
+          body: draftMessage.trim(),
+          imageDataUrls: draftImages,
+        }),
+      });
+
+      const payload = await response.json();
+
+      if (!response.ok) {
+        setError(payload.error || "Failed to send message.");
+        return;
+      }
+
+      setDraftMessage("");
+      setDraftImages([]);
+      window.location.reload();
+    } catch {
+      setError("Failed to send message.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const submitQuote = async () => {
+    if (lineItems.some((item) => !item.description.trim())) {
+      setQuoteError("Each line item needs a description.");
+      return;
+    }
+
+    if (milestones.some((item) => !item.title.trim())) {
+      setQuoteError("Each milestone needs a title.");
+      return;
+    }
+
+    if (quoteTotals.lineTotalCents <= 0) {
+      setQuoteError("Quote total must be greater than zero.");
+      return;
+    }
+
+    if (quoteTotals.lineTotalCents !== quoteTotals.milestoneTotalCents) {
+      setQuoteError("Milestone amounts must exactly match quote total.");
+      return;
+    }
+
+    setQuoteError("");
+    setQuoteSubmitting(true);
+
+    try {
+      const response = await fetch("/api/service/quotes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          conversationId,
+          notes,
+          terms,
+          lineItems: lineItems.map((item, index) => ({
+            description: item.description.trim(),
+            quantity: Number(item.quantity || 0),
+            unitPrice: Number(item.unitPrice || 0),
+            displayOrder: index,
+          })),
+          milestones: milestones.map((item, index) => ({
+            title: item.title.trim(),
+            amount: Number(item.amount || 0),
+            expectedDate: item.expectedDate
+              ? new Date(item.expectedDate).toISOString()
+              : undefined,
+            displayOrder: index,
+          })),
+        }),
+      });
+
+      const payload = await response.json();
+
+      if (!response.ok) {
+        setQuoteError(payload.error || "Failed to send quote.");
+        return;
+      }
+
+      setComposerOpen(false);
+      window.location.reload();
+    } catch {
+      setQuoteError("Failed to send quote.");
+    } finally {
+      setQuoteSubmitting(false);
+    }
+  };
+
+  const submitQuoteReview = async (quoteId: string) => {
+    const draft = reviewDrafts[quoteId] || { rating: 5, comment: "" };
+
+    const rating = Number(draft.rating || 0);
+    const comment = String(draft.comment || "");
+
+    if (!quoteId) {
+      return;
+    }
+
+    setReviewSubmittingQuoteId(quoteId);
+    setReviewErrors((prev) => {
+      const next = { ...prev };
+      delete next[quoteId];
+      return next;
+    });
+
+    try {
+      const response = await fetch("/api/analytics/reviews", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          transactionType: "service",
+          transactionId: quoteId,
+          rating,
+          comment,
+        }),
+      });
+
+      const payload = await response.json();
+
+      if (!response.ok) {
+        setReviewErrors((prev) => ({
+          ...prev,
+          [quoteId]: payload.error || "Failed to submit review.",
+        }));
+        return;
+      }
+
+      window.location.reload();
+    } catch {
+      setReviewErrors((prev) => ({
+        ...prev,
+        [quoteId]: "Failed to submit review.",
+      }));
+    } finally {
+      setReviewSubmittingQuoteId("");
+    }
+  };
+
+  const updateReviewDraft = (
+    quoteId: string,
+    nextDraft: Partial<{ rating: number; comment: string }>,
+  ) => {
+    setReviewDrafts((prev) => ({
+      ...prev,
+      [quoteId]: {
+        rating: prev[quoteId]?.rating ?? 5,
+        comment: prev[quoteId]?.comment ?? "",
+        ...nextDraft,
+      },
+    }));
+  };
+
+  const submitQuoteReviewForm = async (
+    event: FormEvent<HTMLFormElement>,
+    quoteId: string,
+  ) => {
+    event.preventDefault();
+    await submitQuoteReview(quoteId);
+  };
+
+  const respondToQuote = async (
+    quoteId: string,
+    action: "ACCEPT" | "DECLINE" | "REQUEST_CHANGES",
+  ) => {
+    setActionError("");
+    setActionBusyQuoteId(quoteId);
+
+    try {
+      const response = await fetch("/api/service/quotes", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          quoteId,
+          action,
+          message: requestChangesMap[quoteId] || "",
+        }),
+      });
+
+      const payload = await response.json();
+
+      if (!response.ok) {
+        setActionError(payload.error || "Failed to update quote.");
+        return;
+      }
+
+      if (action === "ACCEPT") {
+        if (payload.checkoutLink) {
+          window.location.assign(payload.checkoutLink);
+          return;
+        }
+
+        setActionError(
+          "Quote was accepted, but no checkout link was returned.",
+        );
+        return;
+      }
+
+      window.location.reload();
+    } catch {
+      setActionError("Failed to update quote.");
+    } finally {
+      setActionBusyQuoteId("");
+    }
+  };
+
+  const handleAllocationAction = async (input: {
+    allocationId: string;
+    message?: string;
+    action:
+      | "start"
+      | "start_transaction"
+      | "complete"
+      | "accept"
+      | "dispute"
+      | "acknowledge_dispute"
+      | "escalate_arbitration"
+      | "cancel"
+      | "request_cancellation";
+  }) => {
+    if (
+      (input.action === "dispute" || input.action === "acknowledge_dispute") &&
+      !input.message?.trim()
+    ) {
+      setPendingCommentAction({
+        allocationId: input.allocationId,
+        action: input.action,
+      });
+      setPendingComment("");
+      return;
+    }
+
+    setActionError("");
+    setAllocationBusyId(input.allocationId);
+
+    try {
+      if (input.action === "request_cancellation") {
+        const response = await fetch("/api/service/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            conversationId,
+            body: "The buyer has requested cancellation for this allocation.",
+            imageDataUrls: [],
+          }),
+        });
+
+        const payload = await response.json();
+
+        if (!response.ok) {
+          setActionError(payload.error || "Failed to request cancellation.");
+          return;
+        }
+
+        window.location.reload();
+        return;
+      }
+
+      const response = await fetch("/api/service/milestones", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          allocationId: input.allocationId,
+          action: input.action,
+          message: input.message,
+        }),
+      });
+
+      const payload = await response.json();
+
+      if (!response.ok) {
+        setActionError(
+          payload.error
+            ? `(${response.status}) ${payload.error}`
+            : `(${response.status}) Failed to update allocation.`,
+        );
+        return;
+      }
+
+      // If starting a transaction, navigate to TradeSafe checkout when available
+      if (input.action === "start_transaction" && payload?.checkoutLink) {
+        window.location.assign(payload.checkoutLink);
+        return;
+      }
+
+      window.location.reload();
+    } catch {
+      setActionError("Failed to update allocation.");
+    } finally {
+      setAllocationBusyId("");
+    }
+  };
+
+  const submitPendingCommentAction = async () => {
+    if (!pendingCommentAction) return;
+
+    if (!pendingComment.trim()) {
+      setActionError("Please provide a comment before continuing.");
+      return;
+    }
+
+    setCommentSubmitting(true);
+    try {
+      await handleAllocationAction({
+        allocationId: pendingCommentAction.allocationId,
+        action: pendingCommentAction.action,
+        message: pendingComment.trim(),
+      });
+      setPendingCommentAction(null);
+      setPendingComment("");
+    } finally {
+      setCommentSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold">{listingTitle}</h1>
+      </div>
+
+      <section className="order-3 md:order-1 border rounded-lg bg-white p-4 space-y-3">
+        <h2 className="font-semibold">Form Submission Summary</h2>
+        {!latestSubmission && (
+          <p className="text-sm text-slate-500">No form submission yet.</p>
+        )}
+        {latestSubmission && (
+          <div className="space-y-3">
+            <p className="text-sm text-slate-600">
+              Submitted: {formatDate(latestSubmission.submitted_at)}
+            </p>
+            {latestSubmission.form_snapshot?.fields?.map((field, index) => {
+              const fieldKey = field.fieldKey || "";
+              const response = responseLookup.get(fieldKey);
+              const singleValue = response?.response_value || "";
+              const multiValue = response?.response_values || [];
+              const value = multiValue.length
+                ? multiValue.join(", ")
+                : singleValue || "-";
+
+              return (
+                <div key={`${fieldKey}-${index}`} className="text-sm">
+                  <p className="font-medium">{field.label || fieldKey}</p>
+                  <p className="text-slate-700">{value}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {pendingCommentAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-lg rounded-lg bg-white p-4 shadow-xl space-y-3">
+            <h3 className="text-base font-semibold">
+              {pendingCommentAction.action === "dispute"
+                ? "Dispute Delivery"
+                : "Acknowledge Dispute"}
+            </h3>
+            <p className="text-sm text-slate-600">
+              {pendingCommentAction.action === "dispute"
+                ? "Please explain why you are disputing this delivery."
+                : "Please provide your response to the dispute before resuming work."}
+            </p>
+            <Textarea
+              rows={4}
+              value={pendingComment}
+              onChange={(event) => setPendingComment(event.target.value)}
+              placeholder={
+                pendingCommentAction.action === "dispute"
+                  ? "Enter dispute reason"
+                  : "Enter your dispute response"
+              }
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  if (commentSubmitting) return;
+                  setPendingCommentAction(null);
+                  setPendingComment("");
+                }}
+                disabled={commentSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={submitPendingCommentAction}
+                disabled={commentSubmitting}
+              >
+                {commentSubmitting ? "Submitting..." : "Submit"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <section className="order-2 md:order-2 border rounded-lg bg-white p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold">Quotes</h2>
+          {role === "BUSINESS" && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setComposerOpen((prev) => !prev)}
+            >
+              {composerOpen ? "Close Builder" : "Send Quote"}
+            </Button>
+          )}
+        </div>
+
+        {role === "BUSINESS" && composerOpen && (
+          <div className="border border-slate-200 rounded-xl p-3 space-y-3 bg-slate-50">
+            <h3 className="font-medium text-sm">Quote Builder</h3>
+
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-slate-600">Line Items</p>
+              {lineItems.map((item, index) => (
+                <div
+                  key={`line-${index}`}
+                  className="grid grid-cols-1 md:grid-cols-4 gap-2"
+                >
+                  <Input
+                    value={item.description}
+                    onChange={(event) =>
+                      setLineItems((prev) =>
+                        prev.map((line, i) =>
+                          i === index
+                            ? { ...line, description: event.target.value }
+                            : line,
+                        ),
+                      )
+                    }
+                    placeholder="Description"
+                  />
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={item.quantity}
+                    onChange={(event) =>
+                      setLineItems((prev) =>
+                        prev.map((line, i) =>
+                          i === index
+                            ? { ...line, quantity: event.target.value }
+                            : line,
+                        ),
+                      )
+                    }
+                    placeholder="Qty"
+                  />
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={item.unitPrice}
+                    onChange={(event) =>
+                      setLineItems((prev) =>
+                        prev.map((line, i) =>
+                          i === index
+                            ? { ...line, unitPrice: event.target.value }
+                            : line,
+                        ),
+                      )
+                    }
+                    placeholder="Unit Price"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-medium">
+                      R
+                      {(
+                        (Number(item.quantity || 0) || 0) *
+                        (Number(item.unitPrice || 0) || 0)
+                      ).toFixed(2)}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeLineItem(index)}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addLineItem}
+              >
+                Add Line
+              </Button>
+            </div>
+
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-slate-600">Milestones</p>
+              {milestones.map((item, index) => (
+                <div
+                  key={`mile-${index}`}
+                  className="grid grid-cols-1 md:grid-cols-4 gap-2"
+                >
+                  <Input
+                    value={item.title}
+                    onChange={(event) =>
+                      setMilestones((prev) =>
+                        prev.map((mile, i) =>
+                          i === index
+                            ? { ...mile, title: event.target.value }
+                            : mile,
+                        ),
+                      )
+                    }
+                    placeholder="Milestone label"
+                  />
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={item.amount}
+                    onChange={(event) =>
+                      setMilestones((prev) =>
+                        prev.map((mile, i) =>
+                          i === index
+                            ? { ...mile, amount: event.target.value }
+                            : mile,
+                        ),
+                      )
+                    }
+                    placeholder="Amount"
+                  />
+                  <Input
+                    type="date"
+                    value={item.expectedDate}
+                    onChange={(event) =>
+                      setMilestones((prev) =>
+                        prev.map((mile, i) =>
+                          i === index
+                            ? { ...mile, expectedDate: event.target.value }
+                            : mile,
+                        ),
+                      )
+                    }
+                  />
+                  <div className="flex items-center justify-end">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeMilestone(index)}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addMilestone}
+              >
+                Add Milestone
+              </Button>
+            </div>
+
+            <Textarea
+              rows={2}
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder="Notes"
+            />
+            <Textarea
+              rows={2}
+              value={terms}
+              onChange={(event) => setTerms(event.target.value)}
+              placeholder="Terms"
+            />
+
+            <div className="text-sm space-y-1">
+              <p>
+                Quote Total: R{(quoteTotals.lineTotalCents / 100).toFixed(2)}
+              </p>
+              <p>
+                Milestone Total: R
+                {(quoteTotals.milestoneTotalCents / 100).toFixed(2)}
+              </p>
+            </div>
+
+            {quoteError && <p className="text-xs text-red-600">{quoteError}</p>}
+
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                onClick={submitQuote}
+                disabled={quoteSubmitting}
+              >
+                {quoteSubmitting ? "Sending..." : "Send Quote"}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {quotes.length === 0 && (
+          <p className="text-sm text-slate-500">
+            No quotes shared in this conversation yet.
+          </p>
+        )}
+
+        {quotes.map((quote) => {
+          const isInactiveForReview = isQuoteInactiveForReview({
+            status: quote.status,
+            allocations: quote.allocations,
+          });
+          const quoteReview = quote.review;
+          const defaultRating = quoteReview?.rating ?? 5;
+          const defaultComment = quoteReview?.comment ?? "";
+          const draft = reviewDrafts[quote.id] ?? {
+            rating: defaultRating,
+            comment: defaultComment,
+          };
+
+          return (
+            <div key={quote.id} className="border border-slate-200 rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-medium text-sm">Quote {quote.id}</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-xs uppercase tracking-wide text-slate-600">
+                    {quote.status}
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-sm">
+                Total: R{Number(quote.total || 0).toFixed(2)}
+              </p>
+              <div className="space-y-1">
+                {quote.lineItems.map((item) => (
+                  <p key={item.id} className="text-xs text-slate-700">
+                    {item.description}: {""}
+                    {item.quantity && item.unit_price
+                      ? `${Number(item.quantity).toFixed(2)} x R${Number(item.unit_price).toFixed(2)} = `
+                      : ""}
+                    R{Number(item.line_total || item.amount || 0).toFixed(2)}
+                  </p>
+                ))}
+              </div>
+              {quote.milestones.length > 0 && (
+                <div className="space-y-1">
+                  {quote.milestones.map((milestone) => (
+                    <p key={milestone.id} className="text-xs text-slate-700">
+                      {milestone.title}: R
+                      {Number(milestone.amount || 0).toFixed(2)} (
+                      {milestone.status}) ·{" "}
+                      {formatDate(milestone.expected_date)}
+                    </p>
+                  ))}
+                </div>
+              )}
+
+              {quote.allocations?.length > 0 && (
+                <div className="pt-2">
+                  <TransactionProgress
+                    quoteId={quote.id}
+                    quoteStatus={quote.status}
+                    total={quote.total}
+                    allocations={quote.allocations}
+                    role={role}
+                    busyAllocationId={allocationBusyId}
+                    onAction={handleAllocationAction}
+                  />
+                </div>
+              )}
+
+              {role === "CUSTOMER" && isInactiveForReview && (
+                <form
+                  className="border-t pt-3 space-y-3"
+                  onSubmit={(event) => submitQuoteReviewForm(event, quote.id)}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-medium">Your review</p>
+                      <p className="text-xs text-muted-foreground">
+                        5 stars means perfect treatment. Reduce it if needed.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <label
+                          key={star}
+                          className="cursor-pointer rounded-md p-1 transition hover:bg-muted"
+                        >
+                          <input
+                            className="sr-only"
+                            type="radio"
+                            name="rating"
+                            value={star}
+                            checked={star === draft.rating}
+                            onChange={() =>
+                              updateReviewDraft(quote.id, { rating: star })
+                            }
+                          />
+                          <Star
+                            className={`h-5 w-5 ${star <= draft.rating ? "fill-amber-400 text-amber-500" : "text-slate-300"}`}
+                          />
+                        </label>
+                      ))}
+                      <span className="ml-2 text-sm text-muted-foreground">
+                        {draft.rating}/5
+                      </span>
+                    </div>
+                  </div>
+
+                  <Textarea
+                    rows={3}
+                    name="comment"
+                    value={draft.comment}
+                    onChange={(event) =>
+                      updateReviewDraft(quote.id, {
+                        comment: event.target.value,
+                      })
+                    }
+                    placeholder="Add a comment if you want to explain your rating"
+                  />
+
+                  {reviewErrors[quote.id] && (
+                    <p className="text-xs text-red-600">
+                      {reviewErrors[quote.id]}
+                    </p>
+                  )}
+
+                  <div className="flex justify-end">
+                    <Button
+                      type="submit"
+                      disabled={reviewSubmittingQuoteId === quote.id}
+                    >
+                      {reviewSubmittingQuoteId === quote.id
+                        ? "Saving..."
+                        : quoteReview
+                          ? "Update Review"
+                          : "Submit Review"}
+                    </Button>
+                  </div>
+                </form>
+              )}
+
+              {role === "CUSTOMER" && quote.status === "pending" && (
+                <div className="border-t pt-3 space-y-2">
+                  <Textarea
+                    rows={2}
+                    value={requestChangesMap[quote.id] || ""}
+                    onChange={(event) =>
+                      setRequestChangesMap((prev) => ({
+                        ...prev,
+                        [quote.id]: event.target.value,
+                      }))
+                    }
+                    placeholder="Optional: request changes message"
+                  />
+                  <div className="flex flex-col gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        onClick={() => respondToQuote(quote.id, "ACCEPT")}
+                        disabled={actionBusyQuoteId === quote.id}
+                      >
+                        Accept
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={() => respondToQuote(quote.id, "DECLINE")}
+                        disabled={actionBusyQuoteId === quote.id}
+                      >
+                        Reject
+                      </Button>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        respondToQuote(quote.id, "REQUEST_CHANGES")
+                      }
+                      disabled={actionBusyQuoteId === quote.id}
+                    >
+                      Request Changes
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {actionError && <p className="text-xs text-red-600">{actionError}</p>}
+      </section>
+
+      <section className="order-1 md:order-3 border rounded-lg bg-white p-4 space-y-4">
+        <h2 className="font-semibold">Messages</h2>
+
+        <div className="space-y-3 max-h-105 overflow-y-auto pr-1">
+          {messages.length === 0 && (
+            <p className="text-sm text-slate-500">No messages yet.</p>
+          )}
+
+          {messages.map((message) => {
+            const ownMessage = message.sender_profile_id === currentUserId;
+            const senderLabel = getSenderLabel(message.sender_role, ownMessage);
+            const imageUrls = message.image_urls || [];
+            const hasImages = imageUrls.length > 0;
+
+            return (
+              <div
+                key={message.id}
+                className={`flex ${ownMessage ? "justify-end" : "justify-start"}`}
+              >
+                <div
+                  className={`flex max-w-[85%] items-end gap-2 ${
+                    ownMessage ? "flex-row-reverse" : "flex-row"
+                  }`}
+                >
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700">
+                    {getSenderInitials(senderLabel)}
+                  </div>
+                  <div
+                    className={`space-y-1 ${ownMessage ? "text-right" : "text-left"}`}
+                  >
+                    <p className="text-xs text-slate-500">{senderLabel}</p>
+                    <div
+                      className={`rounded-2xl border px-3 py-2 ${
+                        ownMessage
+                          ? "border-blue-600 bg-blue-600 text-white"
+                          : "border-slate-200 bg-slate-100 text-slate-900"
+                      }`}
+                    >
+                      {hasImages && (
+                        <div
+                          className={`grid gap-2 ${imageUrls.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
+                        >
+                          {imageUrls.map((imageUrl, index) => (
+                            <button
+                              key={`${message.id}-${index}`}
+                              type="button"
+                              onClick={() => setLightboxImage(imageUrl)}
+                              className="overflow-hidden rounded-lg"
+                            >
+                              <img
+                                src={imageUrl}
+                                alt={`Attachment ${index + 1}`}
+                                className="h-28 w-full object-cover"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {message.body && (
+                        <p
+                          className={`text-sm whitespace-pre-wrap ${hasImages ? "mt-2" : ""}`}
+                        >
+                          {message.body}
+                        </p>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      {formatDate(message.created_at)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="space-y-2">
+          {draftImages.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+              {draftImages.map((imageUrl, index) => (
+                <div
+                  key={`${imageUrl}-${index}`}
+                  className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
+                >
+                  <img
+                    src={imageUrl}
+                    alt={`Draft ${index + 1}`}
+                    className="h-24 w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeDraftImage(index)}
+                    className="absolute right-1 top-1 rounded-full bg-white/95 p-1 shadow"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex gap-2">
+            <Input
+              value={draftMessage}
+              onChange={(event) => setDraftMessage(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey && !sending) {
+                  event.preventDefault();
+                  void sendMessage();
+                }
+              }}
+              placeholder="Type a message"
+              disabled={sending}
+              className="flex-1 min-w-0"
+            />
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              multiple
+              className="hidden"
+              onChange={(event) => {
+                void addDraftImages(event.target.files);
+                event.currentTarget.value = "";
+              }}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => imageInputRef.current?.click()}
+              disabled={sending || draftImages.length >= 5}
+              className="shrink-0"
+            >
+              <Paperclip className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              onClick={sendMessage}
+              disabled={sending}
+              className="shrink-0"
+            >
+              {sending ? "..." : "Send"}
+            </Button>
+          </div>
+          {error && <p className="text-xs text-red-600">{error}</p>}
+        </div>
+      </section>
+
+      {lightboxImage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setLightboxImage(null)}
+        >
+          <div
+            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-lg bg-black"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxImage(null)}
+              className="absolute right-3 top-3 z-10 rounded-full bg-white/90 p-2 text-black"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <img
+              src={lightboxImage}
+              alt="Expanded attachment"
+              className="max-h-[90vh] w-full object-contain"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

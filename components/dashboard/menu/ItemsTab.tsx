@@ -44,6 +44,7 @@ interface Listing {
   description: string | null;
   price: string;
   image_url: string | null;
+  image_path?: string | null;
   business_section_id: string | null;
   availability: boolean | null;
   preparation_time: string | null;
@@ -102,7 +103,7 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
               </Button>
             </ItemFormDialog>
           ) : (
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-slate-500">
               Create a section first to add items.
             </p>
           )
@@ -116,7 +117,7 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h2 className="text-xl font-semibold">Menu Items</h2>
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-slate-600">
             Manage all your products and services
           </p>
         </div>
@@ -131,7 +132,7 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
       {/* Filters */}
       <div className="flex gap-4 mb-6">
         <div className="flex-1 max-w-sm relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input
             placeholder="Search items..."
             value={searchQuery}
@@ -154,7 +155,7 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
         </Select>
       </div>
 
-      <div className="bg-white border rounded-lg">
+      <div className="bg-white rounded-xl border border-slate-200">
         <Table>
           <TableHeader>
             <TableRow>
@@ -172,7 +173,7 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
               <TableRow>
                 <TableCell
                   colSpan={7}
-                  className="text-center py-8 text-gray-500"
+                  className="text-center py-8 text-slate-500"
                 >
                   No items found
                 </TableCell>
@@ -187,7 +188,7 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
                   <TableRow key={listing.id}>
                     <TableCell>
                       {listing.image_url ? (
-                        <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100">
+                        <div className="w-12 h-12 rounded-lg overflow-hidden bg-slate-100">
                           <img
                             src={listing.image_url}
                             alt={listing.title}
@@ -195,8 +196,8 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
                           />
                         </div>
                       ) : (
-                        <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center">
-                          <Package className="h-6 w-6 text-gray-400" />
+                        <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center">
+                          <Package className="h-6 w-6 text-slate-400" />
                         </div>
                       )}
                     </TableCell>
@@ -204,7 +205,7 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
                       <div>
                         <p className="font-medium">{listing.title}</p>
                         {listing.description && (
-                          <p className="text-sm text-gray-600 truncate max-w-xs">
+                          <p className="text-sm text-slate-600 truncate max-w-xs">
                             {listing.description}
                           </p>
                         )}

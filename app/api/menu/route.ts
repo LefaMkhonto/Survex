@@ -2,8 +2,15 @@ import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { db } from "@/src/db";
-import { businesses, business_sections, listing } from "@/src/db/schema";
-import { asc, eq } from "drizzle-orm";
+import {
+  businesses,
+  business_sections,
+  categories,
+  listing,
+  subcategories,
+} from "@/src/db/schema";
+import { asc, eq, inArray } from "drizzle-orm";
+import { getSignedUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
 
 export async function GET() {
   try {
@@ -45,15 +52,98 @@ export async function GET() {
       orderBy: [asc(business_sections.display_order)],
     });
 
+    // Resolve stored subcategory/category values to human-friendly labels for UI.
+    const subcategoryValues = Array.from(
+      new Set(
+        sections
+          .map((section) => section.subcategory)
+          .filter((value): value is string => Boolean(value && value.trim())),
+      ),
+    );
+
+    let sectionsWithLabels = sections.map((section) => ({
+      ...section,
+      subcategoryLabel: null as string | null,
+      categoryLabel: null as string | null,
+    }));
+
+    if (subcategoryValues.length > 0) {
+      const subcategoryRows = await db
+        .select({
+          value: subcategories.value,
+          label: subcategories.label,
+          categoryLabel: categories.label,
+        })
+        .from(subcategories)
+        .leftJoin(categories, eq(subcategories.category_id, categories.id))
+        .where(inArray(subcategories.value, subcategoryValues));
+
+      const subcategoryLabelMap = new Map(
+        subcategoryRows.map((row) => [
+          row.value,
+          {
+            subcategoryLabel: row.label,
+            categoryLabel: row.categoryLabel,
+          },
+        ]),
+      );
+
+      sectionsWithLabels = sections.map((section) => {
+        const labels = section.subcategory
+          ? subcategoryLabelMap.get(section.subcategory)
+          : undefined;
+
+        return {
+          ...section,
+          subcategoryLabel: labels?.subcategoryLabel ?? null,
+          categoryLabel: labels?.categoryLabel ?? null,
+        };
+      });
+    }
+
     // Fetch all listings for this business
     const listings = await db.query.listing.findMany({
       where: eq(listing.business_id, userBusiness.id),
       orderBy: [asc(listing.display_order)],
     });
 
+    const signedListings = await Promise.all(
+      listings.map(async (item) => {
+        const imageReferences = [
+          ...(Array.isArray(item.images) ? item.images : []),
+          ...(item.image_url ? [item.image_url] : []),
+        ].filter((value): value is string => Boolean(value));
+
+        const signedImages = await Promise.all(
+          imageReferences.map(async (imageReference) => {
+            try {
+              return await getSignedUrlForBucketFile({
+                bucket: STORAGE_BUCKETS.listingImages,
+                filePathOrUrl: imageReference,
+              });
+            } catch {
+              return imageReference.startsWith("http://") ||
+                imageReference.startsWith("https://")
+                ? imageReference
+                : "";
+            }
+          }),
+        );
+
+        const primarySignedImage = signedImages[0] || "";
+
+        return {
+          ...item,
+          image_path: item.image_url || "",
+          image_url: primarySignedImage,
+          images: signedImages.filter(Boolean),
+        };
+      }),
+    );
+
     return NextResponse.json({
-      sections,
-      listings,
+      sections: sectionsWithLabels,
+      listings: signedListings,
     });
   } catch (error) {
     console.error("Error fetching menu data:", error);

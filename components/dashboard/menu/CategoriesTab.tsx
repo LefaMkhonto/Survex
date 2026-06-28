@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -29,6 +30,8 @@ interface Section {
   name: string;
   description: string | null;
   subcategory: string | null;
+  subcategoryLabel?: string | null;
+  categoryLabel?: string | null;
   type: string;
   display_order: number | null;
   business_id: string | null;
@@ -93,7 +96,7 @@ export default function CategoriesTab({
       <div className="flex justify-between items-center mb-6">
         <div>
           <h2 className="text-xl font-semibold">Menu Categories</h2>
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-slate-600">
             Manage your menu sections and their subcategories
           </p>
         </div>
@@ -105,12 +108,13 @@ export default function CategoriesTab({
         </SectionFormDialog>
       </div>
 
-      <div className="bg-white border rounded-lg">
+      <div className="bg-white rounded-xl border border-slate-200">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Section Name</TableHead>
               <TableHead>Subcategory</TableHead>
+              <TableHead>Type</TableHead>
               <TableHead>Description</TableHead>
               <TableHead className="text-right">Items</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -127,11 +131,25 @@ export default function CategoriesTab({
                   <TableCell className="font-medium">{section.name}</TableCell>
                   <TableCell>
                     {section.subcategory && (
-                      <SubcategoryBadge subcategory={section.subcategory} />
+                      <SubcategoryBadge
+                        subcategory={
+                          section.subcategoryLabel ?? section.subcategory
+                        }
+                        categoryLabel={section.categoryLabel ?? undefined}
+                      />
                     )}
                   </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={
+                        section.type === "service" ? "secondary" : "default"
+                      }
+                    >
+                      {section.type}
+                    </Badge>
+                  </TableCell>
                   <TableCell className="max-w-md">
-                    <p className="text-sm text-gray-600 truncate">
+                    <p className="text-sm text-slate-600 truncate">
                       {section.description || "—"}
                     </p>
                   </TableCell>

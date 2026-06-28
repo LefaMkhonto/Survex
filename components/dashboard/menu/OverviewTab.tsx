@@ -21,6 +21,8 @@ interface Section {
   name: string;
   description: string | null;
   subcategory: string | null;
+  subcategoryLabel?: string | null;
+  categoryLabel?: string | null;
   type: string;
   display_order: number | null;
   business_id: string | null;
@@ -35,6 +37,7 @@ interface Listing {
   description: string | null;
   price: string;
   image_url: string | null;
+  image_path?: string | null;
   business_section_id: string | null;
   business_id: string | null;
   display_order: number | null;
@@ -90,7 +93,12 @@ export default function OverviewTab({ sections, listings }: OverviewTabProps) {
                     </CardDescription>
                   )}
                   {section.subcategory && (
-                    <SubcategoryBadge subcategory={section.subcategory} />
+                    <SubcategoryBadge
+                      subcategory={
+                        section.subcategoryLabel ?? section.subcategory
+                      }
+                      categoryLabel={section.categoryLabel ?? undefined}
+                    />
                   )}
                 </div>
                 <div className="flex gap-2">
@@ -110,7 +118,7 @@ export default function OverviewTab({ sections, listings }: OverviewTabProps) {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <p className="text-sm text-gray-600 font-medium">
+                <p className="text-sm text-slate-600 font-medium">
                   {sectionListings.length} item
                   {sectionListings.length !== 1 ? "s" : ""}
                 </p>
@@ -130,8 +138,8 @@ export default function OverviewTab({ sections, listings }: OverviewTabProps) {
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center py-8 bg-gray-50 rounded-lg border border-dashed">
-                    <p className="text-sm text-gray-500 mb-3">
+                  <div className="text-center py-8 bg-slate-50 rounded-lg border border-dashed">
+                    <p className="text-sm text-slate-500 mb-3">
                       No items in this section yet
                     </p>
                     <ItemFormDialog sectionId={section.id}>

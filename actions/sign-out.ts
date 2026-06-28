@@ -11,3 +11,7 @@ export const signOut = async (options?: { redirect?: boolean }) => {
     redirect("/login");
   }
 };
+
+export const signOutAction = async (_formData: FormData) => {
+  await signOut();
+};

@@ -1,0 +1,1 @@
+ALTER TABLE "escrow_transactions" ADD COLUMN "dispute_attempt_number" integer DEFAULT 0 NOT NULL;

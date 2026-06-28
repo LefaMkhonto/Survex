@@ -21,6 +21,13 @@ import {
   FieldDescription,
   FieldError,
 } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { SubcategoryCombobox } from "@/components/ui/combobox";
 import { sectionSchema } from "@/validation/section";
 import { createSection } from "@/actions/create-section";
@@ -71,7 +78,7 @@ export default function SectionFormDialog({
       subcategory: section?.subcategory ?? "",
       name: section?.name ?? "",
       description: section?.description ?? "",
-      type: section?.type ?? "menu",
+      type: section?.type === "service" ? "service" : "product",
     },
   });
 
@@ -199,6 +206,36 @@ export default function SectionFormDialog({
                 />
                 <FieldDescription>
                   Help customers understand what they'll find in this section
+                </FieldDescription>
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+
+          {/* Section Type */}
+          <Controller
+            name="type"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel>Section Type *</FieldLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  value={field.value}
+                  disabled={isPending}
+                >
+                  <SelectTrigger aria-invalid={fieldState.invalid}>
+                    <SelectValue placeholder="Select section type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="product">Product</SelectItem>
+                    <SelectItem value="service">Service</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FieldDescription>
+                  All items in this section will automatically use this type.
                 </FieldDescription>
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />

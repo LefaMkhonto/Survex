@@ -141,12 +141,18 @@ async function captureShot(
   const page = await ctx.newPage();
   await page.setViewportSize(vp);
 
+  const outPath = path.join(OUT_DIR, `${id}-${entry.viewport}.png`);
+  if (fs.existsSync(outPath)) {
+    console.log(`  SKIP (exists) ${id}-${entry.viewport}.png`);
+    await page.close();
+    return;
+  }
+
   try {
     await page.goto(`${BASE_URL}${entry.route}`, { waitUntil: "networkidle", timeout: 20_000 });
     // Give JS-heavy pages a moment to settle
     await page.waitForTimeout(1000);
 
-    const outPath = path.join(OUT_DIR, `${id}-${entry.viewport}.png`);
     await page.screenshot({ path: outPath, fullPage: true });
     console.log(`  ✓ ${id}-${entry.viewport}.png`);
   } catch (err) {
