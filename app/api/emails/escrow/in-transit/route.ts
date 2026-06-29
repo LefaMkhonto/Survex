@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     }
 
     const data = await resend.emails.send({
-      from: "Survex <onboarding@resend.dev>",
+      from: "Survex <admin@survex.co.za>",
       to: email,
       subject: "Your order is on its way",
       html: `

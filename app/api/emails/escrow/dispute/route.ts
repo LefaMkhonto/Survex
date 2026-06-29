@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     }
 
     const data = await resend.emails.send({
-      from: "Survex Escrow <onboarding@resend.dev>",
+      from: "Survex Escrow <admin@survex.co.za>",
       to: "mkhontolefa90@gmail.com",
       subject: "A dispute was opened on your escrow transaction",
       react: EscrowDisputeEmail({ transactionId }),

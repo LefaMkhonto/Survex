@@ -50,7 +50,14 @@ export const profiles = pgTable("profiles", {
     withTimezone: true,
     mode: "string",
   }).defaultNow(),
-});
+}, (table) => ({
+  // One account per phone number. Partial index so the many rows that default
+  // to "" (e.g. OAuth users who haven't completed their profile yet) and any
+  // NULLs don't collide.
+  phoneNumberUnique: uniqueIndex("profiles_phone_number_unique")
+    .on(table.phone_number)
+    .where(sql`${table.phone_number} <> ''`),
+}));
 
 export const businesses = pgTable("businesses", {
   id: uuid("id").defaultRandom().primaryKey(),

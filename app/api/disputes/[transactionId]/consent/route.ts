@@ -335,7 +335,7 @@ export async function POST(
           await Promise.allSettled([
             buyer?.email
               ? resend.emails.send({
-                  from: "Survex Arbitration <onboarding@resend.dev>",
+                  from: "Survex Arbitration <admin@survex.co.za>",
                   to: buyer.email,
                   subject: `Dispute resolved: ${actionLabel}`,
                   html: outcomeHtml("buyer", `/customer-dashboard/orders/${transaction.order_id}`),
@@ -343,7 +343,7 @@ export async function POST(
               : null,
             seller?.email
               ? resend.emails.send({
-                  from: "Survex Arbitration <onboarding@resend.dev>",
+                  from: "Survex Arbitration <admin@survex.co.za>",
                   to: seller.email,
                   subject: `Dispute resolved: ${actionLabel}`,
                   html: outcomeHtml("seller", `/dashboard/orders/${transaction.order_id}`),

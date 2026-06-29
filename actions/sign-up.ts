@@ -30,15 +30,27 @@ export const signup = async (
       process.env.NEXT_PUBLIC_BASE_URL ??
       "http://localhost:3000";
 
-    // Check if email already exists
-    const { data: existingUser } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("email", Email.toLowerCase())
-      .single();
+    // Check if email already exists. Use the Drizzle client (direct Postgres
+    // connection) rather than the anon Supabase client, which RLS can block
+    // from reading other users' profile rows.
+    const existingUser = await db.query.profiles.findFirst({
+      where: eq(profiles.email, Email.toLowerCase()),
+      columns: { id: true },
+    });
 
     if (existingUser) {
       return { error: "Email already in use!" };
+    }
+
+    // Enforce one account per phone number (DB has a partial unique index as
+    // the ultimate guard; this gives a friendly message before we create a user).
+    const existingPhone = await db.query.profiles.findFirst({
+      where: eq(profiles.phone_number, Number),
+      columns: { id: true },
+    });
+
+    if (existingPhone) {
+      return { error: "Phone number already in use!" };
     }
 
     // Sign up with Supabase Auth
@@ -68,6 +80,17 @@ export const signup = async (
       return { error: "Failed to create user" };
     }
 
+    // Supabase deliberately obfuscates already-registered emails: signUp()
+    // returns a user with an EMPTY identities array and no error (anti-
+    // enumeration). Without this check we'd falsely tell the user a
+    // confirmation email was sent. Detect it and surface a clear message.
+    if (
+      Array.isArray(authData.user.identities) &&
+      authData.user.identities.length === 0
+    ) {
+      return { error: "Email already in use!" };
+    }
+
     const createdToken = (await createToken({
       givenName: Name,
       familyName: Surname,
@@ -83,6 +106,9 @@ export const signup = async (
       .update(profiles)
       .set({
         tradesafe_token: tradeSafeToken,
+        name: Name,
+        surname: Surname,
+        phone_number: Number,
         first_time: true,
         updated_at: new Date().toISOString(),
       })

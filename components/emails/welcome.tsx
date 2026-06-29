@@ -25,23 +25,23 @@ export const WelcomeEmail = ({ firstName }: WelcomeEmailProps) => (
   <Html>
     <Head />
     <Preview>
-      Welcome to A-Class Tutoring - Your path to academic success
+      Welcome to Survex — South Africa&apos;s SME marketplace
     </Preview>
     <Tailwind>
       <Body style={main}>
         <Container style={container}>
           <Img
-            src={`${process.env.NEXT_PUBLIC_BASE_URL}/Logo.svg`}
+            src={`${process.env.NEXT_PUBLIC_BASE_URL}/survex_logo.png`}
             width="150"
-            alt="A-Class Logo"
+            alt="Survex"
             style={logo}
           />
           <Hr style={hr} />
           <Text style={paragraph}>Hi, {firstName}</Text>
           <Text style={paragraph}>
-            Welcome to A-Class Tutoring! We&apos;re thrilled to have you on our
-            platform. Get ready to improve your marks with personalized online
-            tutoring from experienced tutors.
+            Welcome to Survex! We&apos;re thrilled to have you on our platform.
+            Browse local businesses, order products, and book services — all
+            protected by secure escrow payments.
           </Text>
           <Section style={btnContainer}>
             <Button
@@ -54,7 +54,7 @@ export const WelcomeEmail = ({ firstName }: WelcomeEmailProps) => (
           <Text style={paragraph}>
             Best,
             <br />
-            The A-Class Tutoring team
+            The Survex team
           </Text>
           <Hr style={hr} />
           <EmailFooter />

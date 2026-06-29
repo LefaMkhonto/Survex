@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/src/db";
 import { profiles, businesses } from "@/src/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { completeProfileSchema } from "@/validation/complete-profile";
@@ -26,6 +26,17 @@ export const completeProfile = async (
   }
 
   const { name, surname, phone_number } = validated.data;
+
+  // Enforce one account per phone number (excluding the current user, who may
+  // be re-submitting their own number).
+  const phoneOwner = await db.query.profiles.findFirst({
+    where: and(eq(profiles.phone_number, phone_number), ne(profiles.id, user.id)),
+    columns: { id: true },
+  });
+
+  if (phoneOwner) {
+    return { error: "Phone number already in use" };
+  }
 
   try {
     await db

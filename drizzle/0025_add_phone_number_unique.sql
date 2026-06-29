@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "profiles_phone_number_unique" ON "profiles" USING btree ("phone_number") WHERE "profiles"."phone_number" <> '';
