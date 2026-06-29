@@ -64,5 +64,5 @@ export const completeProfile = async (
 
   if (business) return { destination: "/dashboard" };
   if (profile?.customer_onboarded) return { destination: "/customer-dashboard" };
-  return { destination: "/customer-onboarding" };
+  return { destination: "/" };
 };

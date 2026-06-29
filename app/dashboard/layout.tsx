@@ -70,6 +70,7 @@ export default async function DashboardLayout({
     { href: "/dashboard/analytics", icon: "analytics", label: "Analytics" },
     { href: "/dashboard/finances", icon: "wallet", label: "Finances" },
     { href: "/dashboard/settings", icon: "settings", label: "Settings" },
+    { href: "/dashboard/account", icon: "account", label: "Account" },
   ] as const;
 
   return (

@@ -125,6 +125,15 @@ export default function LoginForm() {
             {error && <FormError message={error} />}
             {success && <FormSuccess message={success} />}
 
+            {error && (
+              <p className="text-xs text-muted-foreground text-center">
+                Signed up with Google?{" "}
+                <span className="font-medium text-slate-700">
+                  Use the &quot;Continue with Google&quot; button below.
+                </span>
+              </p>
+            )}
+
             <Button
               className="w-full"
               type="submit"

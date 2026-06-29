@@ -50,11 +50,13 @@ export async function updateSession(request: NextRequest) {
   // NOTE: /account-details is intentionally NOT an auth route — it is a
   // settings page for logged-in users (linked from the customer dashboard).
   // Listing it here previously redirected authenticated users away from it.
+  // /new-password is intentionally excluded: the password-reset flow exchanges
+  // the recovery code for a session (user becomes "logged in") THEN redirects
+  // here. Including it would immediately bounce them back to "/".
   const isAuthRoute =
     path === "/login" ||
     path === "/sign-up" ||
-    path === "/reset" ||
-    path === "/new-password";
+    path === "/reset";
 
   // Redirect to login if accessing protected routes without authentication
   if (
@@ -80,7 +82,7 @@ export async function updateSession(request: NextRequest) {
   // Reads user_metadata (already loaded by getUser() above — no extra call).
   // Excluded: /auth/* (OAuth callback must finish before we can check),
   // and /complete-profile itself (avoids infinite redirect).
-  if (user && !path.startsWith("/auth/") && path !== "/complete-profile") {
+  if (user && !path.startsWith("/auth/") && path !== "/complete-profile" && path !== "/new-password") {
     const meta = user.user_metadata as Record<string, unknown> | null;
     const isIncomplete = !meta?.name || !meta?.surname || !meta?.phone_number;
 

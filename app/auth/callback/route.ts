@@ -3,6 +3,7 @@ import { db } from "@/src/db";
 import { profiles } from "@/src/db/schema";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { createToken } from "@/src/graphql/mutations/create-client-token";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -23,6 +24,39 @@ export async function GET(request: Request) {
           const profile = await db.query.profiles.findFirst({
             where: eq(profiles.id, user.id),
           });
+
+          // Google OAuth users never go through the signup action, so they
+          // never get a TradeSafe token. Create one now if it's missing.
+          if (!profile?.tradesafe_token) {
+            try {
+              const givenName =
+                profile?.name ||
+                (user.user_metadata?.given_name as string | undefined) ||
+                (user.user_metadata?.name as string | undefined) ||
+                "";
+              const familyName =
+                profile?.surname ||
+                (user.user_metadata?.family_name as string | undefined) ||
+                "";
+
+              const createdToken = (await createToken({
+                givenName,
+                familyName,
+                email: user.email!,
+              })) as { tokenCreate: { id: string } };
+
+              await db
+                .update(profiles)
+                .set({
+                  tradesafe_token: createdToken.tokenCreate.id,
+                  email: user.email,
+                  updated_at: new Date().toISOString(),
+                })
+                .where(eq(profiles.id, user.id));
+            } catch (tokenError) {
+              console.error("TradeSafe token creation error:", tokenError);
+            }
+          }
 
           if (profile?.first_time) {
             const firstName =
