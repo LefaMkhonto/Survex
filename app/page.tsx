@@ -13,6 +13,9 @@ import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import MarketingNav from "@/components/common/MarketingNav";
 import { Button } from "@/components/ui/button";
+import { db } from "@/src/db";
+import { profiles, product_cart } from "@/src/db/schema";
+import { eq } from "drizzle-orm";
 
 // ── Hero ──────────────────────────────────────────────────────────────────────
 
@@ -607,6 +610,8 @@ export default async function Home() {
 
   let customerHref = "/sign-up";
   let businessHref = "/sign-up";
+  let isCustomer = false;
+  let cartCount = 0;
 
   if (user) {
     const cookieStore = await cookies();
@@ -626,11 +631,25 @@ export default async function Home() {
       customerHref = payload.customerHref || customerHref;
       businessHref = payload.businessHref || businessHref;
     }
+
+    // Fetch profile to check customer_onboarded and cart count
+    const [profile, cartItems] = await Promise.all([
+      db.query.profiles.findFirst({
+        where: eq(profiles.id, user.id),
+        columns: { customer_onboarded: true },
+      }),
+      db.query.product_cart.findMany({
+        where: eq(product_cart.profile_id, user.id),
+      }),
+    ]);
+
+    isCustomer = Boolean(profile?.customer_onboarded);
+    cartCount = cartItems.length;
   }
 
   return (
     <div className="min-h-screen">
-      <MarketingNav isAuthenticated={Boolean(user)} />
+      <MarketingNav isAuthenticated={Boolean(user)} showCart={isCustomer} cartCount={cartCount} />
       <HeroSection businessHref={businessHref} />
       <WhySellSection />
       <ForCustomersSection />

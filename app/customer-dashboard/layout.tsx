@@ -41,7 +41,7 @@ export default async function CustomerDashboardLayout({
     { href: "/customer-dashboard/cart", icon: "cart", label: "Cart" },
     { href: "/customer-dashboard/finances", icon: "wallet", label: "Finances" },
     { href: "/browse", icon: "browse", label: "Browse" },
-    { href: "/account-details", icon: "account", label: "Account" },
+    { href: "/customer-dashboard/account", icon: "account", label: "Account" },
   ] as const;
 
   return (

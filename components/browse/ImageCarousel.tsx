@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Images } from "lucide-react";
 
 interface ImageCarouselProps {
   imageUrls: string[];
@@ -10,6 +10,7 @@ interface ImageCarouselProps {
 
 export default function ImageCarousel({ imageUrls, title }: ImageCarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   if (imageUrls.length === 0) return null;
 
@@ -23,6 +24,9 @@ export default function ImageCarousel({ imageUrls, title }: ImageCarouselProps) 
 
   const prev = () => setCurrentIndex((i) => (i - 1 + imageUrls.length) % imageUrls.length);
   const next = () => setCurrentIndex((i) => (i + 1) % imageUrls.length);
+
+  // Up to 4 preview images for the right grid
+  const previewImages = imageUrls.slice(1, 5);
 
   return (
     <div className="mb-6">
@@ -64,18 +68,85 @@ export default function ImageCarousel({ imageUrls, title }: ImageCarouselProps) 
         </div>
       </div>
 
-      {/* Desktop: grid */}
-      <div className="hidden md:grid gap-3 grid-cols-2">
-        {imageUrls.map((url, i) => (
-          <div key={`${url}-${i}`} className="overflow-hidden rounded-xl bg-slate-100 h-72">
-            <img
-              src={url}
-              alt={`${title} ${i + 1}`}
-              className="w-full h-full object-cover"
-            />
+      {/* Desktop: Airbnb-style mosaic */}
+      <div className="hidden md:flex gap-2 h-[420px] relative overflow-hidden rounded-xl">
+        {/* Main large image — left half */}
+        <div className="flex-1 overflow-hidden bg-slate-100">
+          <img
+            src={imageUrls[0]}
+            alt={`${title} 1`}
+            className="w-full h-full object-cover"
+          />
+        </div>
+
+        {/* Right 2×2 preview grid */}
+        {previewImages.length > 0 && (
+          <div
+            className="grid gap-2"
+            style={{
+              width: "calc(50% - 4px)",
+              gridTemplateColumns: "1fr 1fr",
+              gridTemplateRows: previewImages.length <= 2 ? "1fr" : "1fr 1fr",
+            }}
+          >
+            {previewImages.map((url, i) => (
+              <div key={`${url}-${i}`} className="overflow-hidden bg-slate-100">
+                <img
+                  src={url}
+                  alt={`${title} ${i + 2}`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ))}
           </div>
-        ))}
+        )}
+
+        {/* "Show all photos" button — bottom right */}
+        <button
+          onClick={() => setLightboxOpen(true)}
+          className="absolute bottom-4 right-4 flex items-center gap-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-medium px-3 py-2 rounded-lg shadow-sm transition-colors"
+        >
+          <Images className="w-4 h-4" />
+          Show all photos
+        </button>
       </div>
+
+      {/* Lightbox */}
+      {lightboxOpen && (
+        <div
+          className="fixed inset-0 bg-black/90 z-50 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLightboxOpen(false);
+          }}
+        >
+          <div className="max-w-5xl mx-auto px-4 py-12">
+            {/* Close button */}
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-white text-lg font-semibold">{title}</h2>
+              <button
+                onClick={() => setLightboxOpen(false)}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+                aria-label="Close lightbox"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* All images grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {imageUrls.map((url, i) => (
+                <div key={`${url}-lightbox-${i}`} className="overflow-hidden rounded-xl bg-slate-800 aspect-video">
+                  <img
+                    src={url}
+                    alt={`${title} ${i + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

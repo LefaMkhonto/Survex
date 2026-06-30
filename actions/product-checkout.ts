@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/src/db";
 import { businesses, listing, orders, product_cart, order_items } from "@/src/db/schema";
-import { and, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { createTradeSafeTransactionForProductOrder } from "@/src/lib/product-tradesafe";
 import { calculateDeliveryFee } from "@/src/lib/fee-calculator";
 import { revalidatePath } from "next/cache";

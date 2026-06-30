@@ -6,6 +6,7 @@ import { db } from "@/src/db";
 import {
   businesses,
   listing,
+  orders,
   product_cart,
   quotes,
   service_conversations,
@@ -43,7 +44,7 @@ export async function GET() {
 
     const conversationIds = conversations.map((c) => c.id);
 
-    const [submissions, quoteRows, cartItems] = await Promise.all([
+    const [submissions, quoteRows, cartItems, productOrders] = await Promise.all([
       conversationIds.length
         ? (
             await Promise.all(
@@ -70,6 +71,10 @@ export async function GET() {
       db.query.product_cart.findMany({
         where: eq(product_cart.profile_id, user.id),
       }),
+      db.query.orders.findMany({
+        where: eq(orders.profile_id, user.id),
+        orderBy: [desc(orders.updated_at)],
+      }),
     ]);
 
     // Bulk-fetch businesses and listings used by conversations
@@ -86,23 +91,42 @@ export async function GET() {
     ]);
 
     const bizMap = new Map(businessList.map((b) => [b.id, b.name]));
-    const listingMap = new Map(listingList.map((l) => [l.id, l.title]));
+    const listingMap = new Map(listingList.map((l) => [l.id, { title: l.title, type: l.type }]));
     const convMap = new Map(conversations.map((c) => [c.id, c]));
 
     const enrichedConversations = conversations.map((conv) => ({
       ...conv,
       businessName: bizMap.get(conv.business_id) || "Unknown business",
-      listingTitle: listingMap.get(conv.listing_id) || "Unknown service",
+      listingTitle: listingMap.get(conv.listing_id)?.title || "Unknown service",
+      listingType: listingMap.get(conv.listing_id)?.type ?? "service",
     }));
 
     const enrichedQuotes = quoteRows.map((quote) => {
       const conv = convMap.get(quote.conversation_id);
       return {
         ...quote,
-        listingTitle: conv ? (listingMap.get(conv.listing_id) || "Unknown service") : "Unknown service",
+        listingTitle: conv ? (listingMap.get(conv.listing_id)?.title || "Unknown service") : "Unknown service",
         businessName: conv ? (bizMap.get(conv.business_id) || "Unknown business") : "Unknown business",
       };
     });
+
+    // Enrich product orders with business names
+    const orderBusinessIds = [
+      ...new Set(productOrders.map((o) => o.business_id).filter((id): id is string => Boolean(id))),
+    ];
+    const orderBusinessList = orderBusinessIds.length
+      ? await db.query.businesses.findMany({ where: inArray(businesses.id, orderBusinessIds) })
+      : [];
+    const orderBizMap = new Map(orderBusinessList.map((b) => [b.id, b.name]));
+
+    const enrichedOrders = productOrders.map((o) => ({
+      id: o.id,
+      status: o.status,
+      businessId: o.business_id,
+      businessName: o.business_id ? (orderBizMap.get(o.business_id) ?? "Unknown business") : "Unknown business",
+      createdAt: o.createdAt,
+      updatedAt: o.updated_at,
+    }));
 
     // Cart listings
     const cartListingIds = cartItems
@@ -121,6 +145,7 @@ export async function GET() {
       quoteRows: enrichedQuotes,
       cartItems,
       cartListings,
+      productOrders: enrichedOrders,
     });
   } catch (error) {
     console.error("Error fetching customer dashboard data:", error);

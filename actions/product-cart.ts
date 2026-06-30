@@ -6,7 +6,6 @@ import {
   business_sections,
   listing,
   product_cart,
-  service_conversations,
 } from "@/src/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
 
@@ -91,29 +90,6 @@ async function isProductListing(listingId: string) {
     isProduct: listingType === "product" || sectionType === "product",
     listingRecord,
   };
-}
-
-async function ensureLogisticsConversationForProduct(input: {
-  listingId: string;
-  businessId: string;
-  customerProfileId: string;
-}) {
-  const existing = await db.query.service_conversations.findFirst({
-    where: and(
-      eq(service_conversations.listing_id, input.listingId),
-      eq(service_conversations.customer_profile_id, input.customerProfileId),
-    ),
-  });
-
-  if (!existing) {
-    await db.insert(service_conversations).values({
-      listing_id: input.listingId,
-      business_id: input.businessId,
-      customer_profile_id: input.customerProfileId,
-      latest_message_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    });
-  }
 }
 
 export async function addProductToCart(input: {
@@ -208,12 +184,6 @@ export async function addProductToCart(input: {
         line_total: lineTotal.toFixed(2),
       });
     }
-
-    await ensureLogisticsConversationForProduct({
-      listingId: input.listingId,
-      businessId: listingRecord.business_id,
-      customerProfileId: userId,
-    });
 
     return { success: "Added to cart" };
   } catch (error) {

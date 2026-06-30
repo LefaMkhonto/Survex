@@ -49,6 +49,7 @@ export const serviceListingSchema = z
     rateAmount: z.string().default(""),
     rateUnit: z.string().default(""),
     priceFrom: z.string().default(""),
+    availability: z.boolean().default(true),
   })
   .superRefine((values, ctx) => {
     if (values.pricingType === "rate") {
@@ -85,6 +86,7 @@ export const productListingSchema = z.object({
   images: baseImagesSchema,
   basePrice: currencyStringSchema,
   customisationGroups: z.array(customizationGroupSchema).default([]),
+  availability: z.boolean().default(true),
 });
 
 export type ServiceListingInput = z.infer<typeof serviceListingSchema>;

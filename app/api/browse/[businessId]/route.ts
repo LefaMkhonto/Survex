@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { db } from "@/src/db";
 import {
   businesses,
@@ -118,7 +118,10 @@ export async function GET(
     });
 
     const allListings = await db.query.listing.findMany({
-      where: eq(listing.business_id, business.id),
+      where: and(
+        eq(listing.business_id, business.id),
+        or(eq(listing.availability, true), isNull(listing.availability)),
+      ),
       orderBy: [asc(listing.display_order)],
     });
 

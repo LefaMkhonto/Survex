@@ -22,7 +22,8 @@ export default async function CustomerFinancesPage() {
   if (!profile?.tradesafe_token) {
     return (
       <div className="max-w-7xl mx-auto p-6">
-        <h1 className="text-2xl font-bold tracking-tight mb-6">Finances</h1>
+        <h1 className="text-3xl font-bold mb-2">Finances</h1>
+        <p className="text-sm text-slate-500 mb-6">Manage your balance and banking details.</p>
         <div className="bg-white rounded-xl border border-red-200 p-5">
           <p className="text-sm text-red-600">No TradeSafe account linked — contact support.</p>
         </div>
@@ -42,7 +43,8 @@ export default async function CustomerFinancesPage() {
     const message = err instanceof Error ? err.message : "Unknown error";
     return (
       <div className="max-w-7xl mx-auto p-6">
-        <h1 className="text-2xl font-bold tracking-tight mb-6">Finances</h1>
+        <h1 className="text-3xl font-bold mb-2">Finances</h1>
+        <p className="text-sm text-slate-500 mb-6">Manage your balance and banking details.</p>
         <div className="bg-white rounded-xl border border-red-200 p-5">
           <p className="text-sm text-red-600">Failed to load account data: {message}</p>
         </div>

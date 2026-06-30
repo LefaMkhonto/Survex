@@ -87,7 +87,10 @@ export default function CustomerFinancesClient({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Finances</h1>
+      <div>
+        <h1 className="text-3xl font-bold mb-2">Finances</h1>
+        <p className="text-sm text-slate-500">Manage your balance and banking details.</p>
+      </div>
 
       {/* Balance stat card */}
       <div className="bg-white rounded-xl border border-slate-200 p-5">

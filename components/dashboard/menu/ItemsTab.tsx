@@ -14,7 +14,8 @@ import { Plus, Edit, Trash2, Package, Search } from "lucide-react";
 import EmptyState from "./EmptyState";
 import ItemFormDialog from "./ItemFormDialog";
 import { deleteListing } from "@/actions/delete-listing";
-import { useState } from "react";
+import { toggleListingAvailability } from "@/actions/toggle-listing-availability";
+import { useState, useTransition } from "react";
 import {
   Dialog,
   DialogContent,
@@ -55,6 +56,45 @@ interface Listing {
 interface ItemsTabProps {
   sections: Section[];
   listings: Listing[];
+}
+
+function AvailabilityToggle({
+  listingId,
+  initialAvailability,
+}: {
+  listingId: string;
+  initialAvailability: boolean;
+}) {
+  const [available, setAvailable] = useState(initialAvailability);
+  const [isPending, startTransition] = useTransition();
+
+  const toggle = () => {
+    const next = !available;
+    setAvailable(next);
+    startTransition(async () => {
+      const result = await toggleListingAvailability(listingId, next);
+      if (result.error) setAvailable(!next);
+    });
+  };
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={available}
+      onClick={toggle}
+      disabled={isPending}
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+        available ? "bg-primary" : "bg-slate-200"
+      }`}
+    >
+      <span
+        className={`pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg transition-transform ${
+          available ? "translate-x-5" : "translate-x-0"
+        }`}
+      />
+    </button>
+  );
 }
 
 export default function ItemsTab({ sections, listings }: ItemsTabProps) {
@@ -166,7 +206,7 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
               <TableHead>Section</TableHead>
               <TableHead>Type</TableHead>
               <TableHead className="text-right">Price</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>Visibility</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -235,13 +275,15 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge
-                        variant={
-                          listing.availability ? "default" : "destructive"
-                        }
-                      >
-                        {listing.availability ? "Available" : "Unavailable"}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <AvailabilityToggle
+                          listingId={listing.id}
+                          initialAvailability={listing.availability ?? true}
+                        />
+                        <span className="text-xs text-slate-500">
+                          {listing.availability ?? true ? "Visible" : "Hidden"}
+                        </span>
+                      </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
