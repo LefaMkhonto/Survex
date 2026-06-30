@@ -242,7 +242,7 @@ export default async function ListingDetailPage({ params }: Params) {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
-    <Footer />
   );
 }
