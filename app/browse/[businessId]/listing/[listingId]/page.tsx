@@ -4,6 +4,7 @@ import AddToCartButton from "@/components/browse/AddToCartButton";
 import { trackListingView } from "@/actions/track-listing-view";
 import { cookies } from "next/headers";
 import MarketingNav from "@/components/common/MarketingNav";
+import Footer from "@/components/common/Footer";
 import ImageCarousel from "@/components/browse/ImageCarousel";
 import { Star } from "lucide-react";
 
@@ -242,5 +243,6 @@ export default async function ListingDetailPage({ params }: Params) {
         </div>
       </div>
     </div>
+    <Footer />
   );
 }

@@ -8,6 +8,7 @@ import { FormError } from "@/components/custom/customFormError";
 import { FormSuccess } from "@/components/custom/customFormSuccess";
 import { createListing } from "@/actions/create-listing";
 import { updateListing } from "@/actions/update-listing";
+import SectionIntakeFormSetup from "./SectionIntakeFormSetup";
 
 interface Listing {
   id: string;
@@ -69,6 +70,7 @@ export default function ServiceListingForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [intakeFormReady, setIntakeFormReady] = useState(Boolean(listing));
 
   const maxImages = 10;
 
@@ -135,6 +137,11 @@ export default function ServiceListingForm({
 
   return (
     <form className="space-y-6" onSubmit={submit}>
+      <SectionIntakeFormSetup
+        sectionId={sectionId}
+        onFormReady={setIntakeFormReady}
+      />
+
       <div className="space-y-2">
         <label className="text-sm font-medium">Service Name *</label>
         <Input
@@ -282,7 +289,12 @@ export default function ServiceListingForm({
       {success && <FormSuccess message={success} />}
 
       <div className="flex justify-end gap-2">
-        <Button type="submit" disabled={isSubmitting}>
+        {!intakeFormReady && !listing && (
+          <p className="text-xs text-amber-700 self-center mr-auto">
+            Save the intake form above before creating this listing.
+          </p>
+        )}
+        <Button type="submit" disabled={isSubmitting || (!listing && !intakeFormReady)}>
           {isSubmitting
             ? listing
               ? "Updating..."

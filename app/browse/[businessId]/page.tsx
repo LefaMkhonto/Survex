@@ -10,6 +10,7 @@ import BusinessPageNav, {
 } from "@/components/browse/BusinessPageNav";
 import { Button } from "@/components/ui/button";
 import MarketingNav from "@/components/common/MarketingNav";
+import Footer from "@/components/common/Footer";
 
 type ListingCard = {
   id: string;
@@ -34,6 +35,7 @@ type BusinessData = {
   name: string;
   description: string | null;
   category: string[];
+  categoryLabels?: string[];
   city: string | null;
   suburb: string | null;
   province: string | null;
@@ -257,7 +259,9 @@ export default async function BusinessProfilePage({ params }: Params) {
     label: g.label,
   }));
 
-  const categories: string[] = Array.isArray(business.category) ? business.category : [];
+  const categories: string[] = Array.isArray(business.categoryLabels) && business.categoryLabels.length > 0
+    ? business.categoryLabels
+    : Array.isArray(business.category) ? business.category : [];
   const locationParts = [business.suburb, business.city, business.province].filter(Boolean);
 
   return (
@@ -379,6 +383,7 @@ export default async function BusinessProfilePage({ params }: Params) {
           ))
         )}
       </main>
+      <Footer />
     </>
   );
 }

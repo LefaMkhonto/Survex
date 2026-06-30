@@ -8,6 +8,7 @@ import { FormError } from "@/components/custom/customFormError";
 import { FormSuccess } from "@/components/custom/customFormSuccess";
 import { createListing } from "@/actions/create-listing";
 import { updateListing } from "@/actions/update-listing";
+import { Trash2, Plus, Settings2 } from "lucide-react";
 
 type CustomisationOption = {
   id: string;
@@ -277,189 +278,221 @@ export default function ProductListingForm({
         <div className="flex items-center justify-between gap-4">
           <div>
             <h3 className="text-sm font-medium">Customisation Groups</h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 mt-0.5">
               Let customers choose size, colour, extras, and more.
             </p>
           </div>
-          <Button type="button" variant="outline" onClick={addGroup}>
+          <Button type="button" variant="outline" size="sm" onClick={addGroup}>
+            <Plus className="h-4 w-4 mr-1.5" />
             Add Group
           </Button>
         </div>
 
         {customisationGroups.length === 0 && (
-          <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-            No customisation groups yet. Add one if customers need choices
-            before adding to cart.
+          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 py-8 text-center">
+            <Settings2 className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+            <p className="text-sm text-slate-500">No customisation groups yet.</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Add a group if customers need to choose options like size or colour before ordering.
+            </p>
           </div>
         )}
 
-        {customisationGroups.map((group, groupIndex) => (
-          <div
-            key={group.id}
-            className="space-y-4 rounded-lg border bg-white p-4"
-          >
-            <div className="grid gap-3 md:grid-cols-4">
-              <div className="space-y-2 md:col-span-2">
-                <label className="text-sm font-medium">Group Name</label>
-                <Input
-                  value={group.name}
-                  onChange={(event) =>
-                    setCustomisationGroups((prev) =>
-                      prev.map((item, index) =>
-                        index === groupIndex
-                          ? { ...item, name: event.target.value }
-                          : item,
-                      ),
-                    )
-                  }
-                  placeholder="e.g. Size, Colour, Extras"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Selection Type</label>
-                <select
-                  value={group.selectionType}
-                  onChange={(event) =>
-                    setCustomisationGroups((prev) =>
-                      prev.map((item, index) =>
-                        index === groupIndex
-                          ? {
-                              ...item,
-                              selectionType: event.target.value as
-                                | "single"
-                                | "multiple",
-                            }
-                          : item,
-                      ),
-                    )
-                  }
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                >
-                  <option value="single">Single</option>
-                  <option value="multiple">Multiple</option>
-                </select>
-              </div>
-
-              <div className="flex items-end justify-between gap-3">
-                <label className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={group.required}
-                    onCheckedChange={(checked) =>
-                      setCustomisationGroups((prev) =>
-                        prev.map((item, index) =>
-                          index === groupIndex
-                            ? { ...item, required: Boolean(checked) }
-                            : item,
-                        ),
-                      )
-                    }
-                  />
-                  Required
-                </label>
+        <div className="space-y-6">
+          {customisationGroups.map((group, groupIndex) => (
+            <div
+              key={group.id}
+              className="rounded-xl border border-slate-200 bg-white overflow-hidden"
+            >
+              {/* Group header */}
+              <div className="flex items-center justify-between gap-4 px-5 py-4 bg-slate-50 border-b border-slate-200">
+                <div className="flex items-center gap-2">
+                  <Settings2 className="h-4 w-4 text-slate-400 shrink-0" />
+                  <span className="text-sm font-semibold text-slate-800">
+                    {group.name || `Group ${groupIndex + 1}`}
+                  </span>
+                </div>
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => removeGroup(groupIndex)}
-                >
-                  Remove
-                </Button>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-4">
-                <p className="text-sm font-medium">Options</p>
-                <Button
-                  type="button"
-                  variant="outline"
                   size="sm"
-                  onClick={() => addOption(groupIndex)}
+                  onClick={() => removeGroup(groupIndex)}
+                  className="text-red-600 hover:text-red-700 hover:bg-red-50 gap-1.5"
                 >
-                  Add Option
+                  <Trash2 className="h-4 w-4" />
+                  Remove Group
                 </Button>
               </div>
 
-              <div className="space-y-3">
-                {group.options.map((option, optionIndex) => (
-                  <div key={option.id} className="grid gap-3 md:grid-cols-12">
-                    <div className="space-y-2 md:col-span-7">
-                      <label className="text-xs font-medium text-slate-500">
-                        Label
-                      </label>
-                      <Input
-                        value={option.label}
-                        onChange={(event) =>
-                          setCustomisationGroups((prev) =>
-                            prev.map((item, index) =>
-                              index === groupIndex
-                                ? {
-                                    ...item,
-                                    options: item.options.map(
-                                      (opt, optIndex) =>
-                                        optIndex === optionIndex
-                                          ? {
-                                              ...opt,
-                                              label: event.target.value,
-                                            }
-                                          : opt,
-                                    ),
-                                  }
-                                : item,
-                            ),
-                          )
-                        }
-                        placeholder="Large"
-                      />
-                    </div>
-                    <div className="space-y-2 md:col-span-3">
-                      <label className="text-xs font-medium text-slate-500">
-                        Price Adjustment
-                      </label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        value={option.priceAdjustment}
-                        onChange={(event) =>
-                          setCustomisationGroups((prev) =>
-                            prev.map((item, index) =>
-                              index === groupIndex
-                                ? {
-                                    ...item,
-                                    options: item.options.map(
-                                      (opt, optIndex) =>
-                                        optIndex === optionIndex
-                                          ? {
-                                              ...opt,
-                                              priceAdjustment:
-                                                event.target.value,
-                                            }
-                                          : opt,
-                                    ),
-                                  }
-                                : item,
-                            ),
-                          )
-                        }
-                        placeholder="0"
-                      />
-                    </div>
-                    <div className="flex items-end md:col-span-2">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => removeOption(groupIndex, optionIndex)}
-                        disabled={group.options.length <= 1}
-                      >
-                        Remove
-                      </Button>
-                    </div>
+              <div className="p-5 space-y-6">
+                {/* Group settings */}
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="space-y-2 sm:col-span-1">
+                    <label className="text-sm font-medium">Group Name *</label>
+                    <Input
+                      value={group.name}
+                      onChange={(event) =>
+                        setCustomisationGroups((prev) =>
+                          prev.map((item, index) =>
+                            index === groupIndex
+                              ? { ...item, name: event.target.value }
+                              : item,
+                          ),
+                        )
+                      }
+                      placeholder="e.g. Size, Colour, Extras"
+                    />
                   </div>
-                ))}
+
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Selection Type</label>
+                    <select
+                      value={group.selectionType}
+                      onChange={(event) =>
+                        setCustomisationGroups((prev) =>
+                          prev.map((item, index) =>
+                            index === groupIndex
+                              ? {
+                                  ...item,
+                                  selectionType: event.target.value as
+                                    | "single"
+                                    | "multiple",
+                                }
+                              : item,
+                          ),
+                        )
+                      }
+                      className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    >
+                      <option value="single">Single choice</option>
+                      <option value="multiple">Multiple choices</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-end pb-0.5">
+                    <label className="flex items-center gap-2.5 text-sm cursor-pointer select-none">
+                      <Checkbox
+                        checked={group.required}
+                        onCheckedChange={(checked) =>
+                          setCustomisationGroups((prev) =>
+                            prev.map((item, index) =>
+                              index === groupIndex
+                                ? { ...item, required: Boolean(checked) }
+                                : item,
+                            ),
+                          )
+                        }
+                      />
+                      <span>
+                        Required
+                        <span className="block text-xs text-slate-400 font-normal">
+                          Customer must choose
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Options */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium">Options</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => addOption(groupIndex)}
+                    >
+                      <Plus className="h-3.5 w-3.5 mr-1" />
+                      Add Option
+                    </Button>
+                  </div>
+
+                  {/* Column headings */}
+                  <div className="grid grid-cols-12 gap-3 px-1">
+                    <p className="col-span-6 text-xs font-medium text-slate-400 uppercase tracking-wide">
+                      Label
+                    </p>
+                    <p className="col-span-4 text-xs font-medium text-slate-400 uppercase tracking-wide">
+                      Price adj. (R)
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    {group.options.map((option, optionIndex) => (
+                      <div
+                        key={option.id}
+                        className="grid grid-cols-12 gap-3 items-center rounded-lg border border-slate-100 bg-slate-50 px-3 py-2"
+                      >
+                        <div className="col-span-6">
+                          <Input
+                            value={option.label}
+                            onChange={(event) =>
+                              setCustomisationGroups((prev) =>
+                                prev.map((item, index) =>
+                                  index === groupIndex
+                                    ? {
+                                        ...item,
+                                        options: item.options.map(
+                                          (opt, optIndex) =>
+                                            optIndex === optionIndex
+                                              ? { ...opt, label: event.target.value }
+                                              : opt,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                            placeholder="e.g. Large"
+                            className="bg-white"
+                          />
+                        </div>
+                        <div className="col-span-4">
+                          <Input
+                            type="number"
+                            step="0.01"
+                            value={option.priceAdjustment}
+                            onChange={(event) =>
+                              setCustomisationGroups((prev) =>
+                                prev.map((item, index) =>
+                                  index === groupIndex
+                                    ? {
+                                        ...item,
+                                        options: item.options.map(
+                                          (opt, optIndex) =>
+                                            optIndex === optionIndex
+                                              ? { ...opt, priceAdjustment: event.target.value }
+                                              : opt,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                            placeholder="0"
+                            className="bg-white"
+                          />
+                        </div>
+                        <div className="col-span-2 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => removeOption(groupIndex, optionIndex)}
+                            disabled={group.options.length <= 1}
+                            className="p-1.5 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-30 disabled:cursor-not-allowed transition"
+                            aria-label="Remove option"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       {error && <FormError message={error} />}

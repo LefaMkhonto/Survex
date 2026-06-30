@@ -36,6 +36,8 @@ interface Listing {
   type: string;
   description: string | null;
   price: string;
+  pricing_type?: string | null;
+  rate_unit?: string | null;
   image_url: string | null;
   image_path?: string | null;
   business_section_id: string | null;
@@ -129,6 +131,8 @@ export default function OverviewTab({ sections, listings }: OverviewTabProps) {
                         key={listing.id}
                         title={listing.title}
                         price={listing.price}
+                        pricingType={listing.pricing_type}
+                        rateUnit={listing.rate_unit}
                         description={listing.description || undefined}
                         imageUrl={listing.image_url || undefined}
                         type={listing.type}

@@ -43,6 +43,8 @@ interface Listing {
   type: string;
   description: string | null;
   price: string;
+  pricing_type?: string | null;
+  rate_unit?: string | null;
   image_url: string | null;
   image_path?: string | null;
   business_section_id: string | null;
@@ -224,7 +226,13 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right font-medium">
-                      R{parseFloat(listing.price).toFixed(2)}
+                      {listing.pricing_type === "quote" ? (
+                        <span className="text-slate-500">Quote dependent</span>
+                      ) : listing.pricing_type === "rate" && listing.rate_unit ? (
+                        `R${parseFloat(listing.price).toFixed(2)} ${listing.rate_unit}`
+                      ) : (
+                        `R${parseFloat(listing.price).toFixed(2)}`
+                      )}
                     </TableCell>
                     <TableCell>
                       <Badge

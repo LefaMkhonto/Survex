@@ -17,8 +17,8 @@ export default function ListingAServiceGuide() {
           Services work differently from products — instead of an instant
           purchase, a buyer starts a conversation with you, you agree on the
           scope, and you send a quote. This guide shows you how to set up a
-          service listing and, optionally, an intake form so buyers give you the
-          right information before the first message.
+          service listing. Every service section requires an intake form so
+          buyers always give you the right information before the first message.
         </>
       }
     >
@@ -70,36 +70,43 @@ export default function ListingAServiceGuide() {
         />
       </Step>
 
-      <Step n={3} title="Attach an intake form (optional but recommended)">
+      <Step n={3} title="Create an intake form for the section">
         <p>
-          An intake form lets you collect structured information from buyers
-          before the first message — saving back-and-forth. Go to{" "}
-          <strong>Forms</strong> in your dashboard, create a form, and link it
-          to your service section.
+          <strong>This step is required.</strong> Every service section must
+          have an intake form. When you add a service listing, the form builder
+          appears at the top of the listing form — you must save the intake form
+          before the listing can be created.
         </p>
+        <p>
+          Give the form a title and add at least one field. Good questions
+          to include:
+        </p>
+        <ul className="list-disc list-inside space-y-1 text-slate-700 text-sm">
+          <li>Project brief or description</li>
+          <li>Deadline or preferred start date</li>
+          <li>Budget range</li>
+          <li>Any specific requirements or file references</li>
+        </ul>
         <Shot
-          id="svc-03-forms-empty"
-          route="/dashboard/forms"
-          state="forms page, no forms yet"
+          id="svc-03-inline-form-builder"
+          route="/dashboard/menu"
+          state="service listing form open, intake form panel at top, 2 fields added"
           as="seller"
-          caption="The Forms page before any intake form has been created."
+          caption="The required intake form panel shown at the top of the service listing form."
         />
         <p>
-          Add fields that tell you what you need to quote accurately — things
-          like project brief, deadline, budget range, or file uploads. Each
-          field can be marked required or optional.
+          Click <strong>Save Intake Form</strong> first. The form turns green
+          and unlocks the rest of the listing form. You can always edit the
+          form later from{" "}
+          <a className="text-primary underline" href="/dashboard/forms">
+            Forms
+          </a>{" "}
+          in your dashboard.
         </p>
-        <Shot
-          id="svc-04-form-builder"
-          route="/dashboard/forms"
-          state="service_form with 3 service_form_fields, linked to service section"
-          as="seller"
-          caption="An intake form with three fields attached to a service section."
-        />
         <Note>
-          When a buyer messages you through a listing with an attached intake
-          form, they complete the form first. Their answers are saved to the
-          conversation so you always have context when you open the chat.
+          When a buyer messages you, they complete this form before the first
+          message. Their answers are pinned to the conversation so you always
+          have context when you open the chat.
         </Note>
       </Step>
 

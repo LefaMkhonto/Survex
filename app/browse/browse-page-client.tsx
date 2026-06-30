@@ -5,6 +5,7 @@ import { Search, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import Footer from "@/components/common/Footer";
 
 interface BrowsePageClientProps {
   initialQuery: string;
@@ -244,6 +245,7 @@ export default function BrowsePageClient({
           </div>
         )}
       </main>
+      <Footer />
     </div>
   );
 }

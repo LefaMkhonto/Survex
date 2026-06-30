@@ -123,10 +123,14 @@ export async function GET(
     const sectionType = section ? (section.type || "").toLowerCase() : "";
     const isService = listingType === "service" || sectionType === "service";
 
-    const listingImages = [
-      ...(Array.isArray(listingItem.images) ? listingItem.images : []),
-      ...(listingItem.image_url ? [listingItem.image_url] : []),
-    ].filter((value): value is string => Boolean(value));
+    const imagesArray = Array.isArray(listingItem.images) ? listingItem.images : [];
+    const listingImages = (
+      imagesArray.length > 0
+        ? imagesArray
+        : listingItem.image_url
+          ? [listingItem.image_url]
+          : []
+    ).filter((value): value is string => Boolean(value));
 
     const signedImages = await Promise.all(
       listingImages.map(async (imagePath) => {

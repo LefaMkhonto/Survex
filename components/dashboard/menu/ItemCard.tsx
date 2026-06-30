@@ -4,6 +4,8 @@ import { Card, CardContent } from "@/components/ui/card";
 interface ItemCardProps {
   title: string;
   price: string;
+  pricingType?: string | null;
+  rateUnit?: string | null;
   description?: string;
   imageUrl?: string;
   type: string;
@@ -14,6 +16,8 @@ interface ItemCardProps {
 export default function ItemCard({
   title,
   price,
+  pricingType,
+  rateUnit,
   description,
   imageUrl,
   type,
@@ -43,9 +47,19 @@ export default function ItemCard({
                 {type}
               </Badge>
             </div>
-            <p className="text-sm font-semibold text-green-600 mb-1">
-              R{parseFloat(price).toFixed(2)}
-            </p>
+            {pricingType === "quote" ? (
+              <p className="text-sm font-semibold text-slate-500 mb-1">
+                Quote dependent
+              </p>
+            ) : pricingType === "rate" && rateUnit ? (
+              <p className="text-sm font-semibold text-green-600 mb-1">
+                R{parseFloat(price).toFixed(2)} {rateUnit}
+              </p>
+            ) : (
+              <p className="text-sm font-semibold text-green-600 mb-1">
+                R{parseFloat(price).toFixed(2)}
+              </p>
+            )}
             {description && (
               <p className="text-xs text-slate-600 line-clamp-2 mb-1">
                 {description}

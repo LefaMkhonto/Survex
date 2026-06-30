@@ -4,6 +4,7 @@ import { db } from "@/src/db";
 import {
   businesses,
   business_sections,
+  categories,
   listing,
   service_forms,
 } from "@/src/db/schema";
@@ -181,6 +182,18 @@ export async function GET(
       price_label: resolvePriceLabel(item, sectionTypeById),
     });
 
+    // Resolve category labels
+    const categoryValues = Array.isArray(business.category) ? business.category : [];
+    const categoryRows = categoryValues.length > 0
+      ? await db.query.categories.findMany({
+          columns: { value: true, label: true },
+        })
+      : [];
+    const categoryLabelMap = new Map(categoryRows.map((r) => [r.value, r.label]));
+    const categoryLabels = categoryValues.map(
+      (v) => categoryLabelMap.get(v) ?? v,
+    );
+
     // Resolve business brand images in parallel
     const [logoUrl, bannerUrl] = await Promise.all([
       resolveBusinessImageUrl(business.logo_url),
@@ -188,7 +201,7 @@ export async function GET(
     ]);
 
     return NextResponse.json({
-      business,
+      business: { ...business, categoryLabels },
       sections,
       serviceListings: serviceListings.map(mapListingForDisplay),
       productListings: productListings.map(mapListingForDisplay),
