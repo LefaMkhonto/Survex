@@ -1312,6 +1312,7 @@ export default function ServiceConversationDetail({
           </div>
           {error && <p className="text-xs text-red-600">{error}</p>}
         </div>
+        </div>
       </section>
 
       {lightboxImage && (
