@@ -24,7 +24,7 @@ export default async function MenuPage() {
     throw new Error("Failed to fetch menu data");
   }
 
-  const { sections, listings } = await response.json();
+  const { sections, listings, sectionFormStatus } = await response.json();
 
   return (
     <div>
@@ -43,7 +43,7 @@ export default async function MenuPage() {
         </TabsList>
 
         <TabsContent value="overview">
-          <OverviewTab sections={sections} listings={listings} />
+          <OverviewTab sections={sections} listings={listings} sectionFormStatus={sectionFormStatus} />
         </TabsContent>
 
         <TabsContent value="categories">

@@ -25,6 +25,15 @@ export async function GET(request: Request) {
             where: eq(profiles.id, user.id),
           });
 
+          // Ensure email is always persisted (may be null for older accounts
+          // created before sign-up.ts wrote it to the profile row).
+          if (user.email && !profile?.email) {
+            await db
+              .update(profiles)
+              .set({ email: user.email, updated_at: new Date().toISOString() })
+              .where(eq(profiles.id, user.id));
+          }
+
           // Google OAuth users never go through the signup action, so they
           // never get a TradeSafe token. Create one now if it's missing.
           if (!profile?.tradesafe_token) {

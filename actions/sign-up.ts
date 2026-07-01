@@ -106,6 +106,7 @@ export const signup = async (
       .update(profiles)
       .set({
         tradesafe_token: tradeSafeToken,
+        email: Email.toLowerCase(),
         name: Name,
         surname: Surname,
         phone_number: Number,

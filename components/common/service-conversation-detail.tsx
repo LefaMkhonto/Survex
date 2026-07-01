@@ -633,39 +633,46 @@ export default function ServiceConversationDetail({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="p-6 flex flex-col gap-6 max-w-4xl">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold">{listingTitle}</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{listingTitle}</h1>
+        <p className="text-sm text-slate-500 mt-1">Service conversation</p>
       </div>
 
-      <section className="order-3 md:order-1 border rounded-lg bg-white p-4 space-y-3">
-        <h2 className="font-semibold">Form Submission Summary</h2>
-        {!latestSubmission && (
-          <p className="text-sm text-slate-500">No form submission yet.</p>
-        )}
-        {latestSubmission && (
-          <div className="space-y-3">
-            <p className="text-sm text-slate-600">
-              Submitted: {formatDate(latestSubmission.submitted_at)}
-            </p>
-            {latestSubmission.form_snapshot?.fields?.map((field, index) => {
-              const fieldKey = field.fieldKey || "";
-              const response = responseLookup.get(fieldKey);
-              const singleValue = response?.response_value || "";
-              const multiValue = response?.response_values || [];
-              const value = multiValue.length
-                ? multiValue.join(", ")
-                : singleValue || "-";
+      <section className="order-3 md:order-1 rounded-xl border border-indigo-200 bg-white overflow-hidden">
+        <div className="bg-indigo-50 px-4 py-3 border-b border-indigo-200 flex items-center justify-between">
+          <h2 className="font-semibold text-indigo-900 text-sm">Intake Form Submission</h2>
+          {latestSubmission && (
+            <span className="text-xs text-indigo-600">
+              {formatDate(latestSubmission.submitted_at)}
+            </span>
+          )}
+        </div>
+        <div className="p-4">
+          {!latestSubmission && (
+            <p className="text-sm text-slate-500">No form submission yet.</p>
+          )}
+          {latestSubmission && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {latestSubmission.form_snapshot?.fields?.map((field, index) => {
+                const fieldKey = field.fieldKey || "";
+                const response = responseLookup.get(fieldKey);
+                const singleValue = response?.response_value || "";
+                const multiValue = response?.response_values || [];
+                const value = multiValue.length
+                  ? multiValue.join(", ")
+                  : singleValue || "-";
 
-              return (
-                <div key={`${fieldKey}-${index}`} className="text-sm">
-                  <p className="font-medium">{field.label || fieldKey}</p>
-                  <p className="text-slate-700">{value}</p>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                return (
+                  <div key={`${fieldKey}-${index}`} className="bg-slate-50 rounded-lg px-3 py-2.5">
+                    <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wide mb-1">{field.label || fieldKey}</p>
+                    <p className="text-sm text-slate-800">{value}</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </section>
 
       {pendingCommentAction && (
@@ -716,9 +723,9 @@ export default function ServiceConversationDetail({
         </div>
       )}
 
-      <section className="order-2 md:order-2 border rounded-lg bg-white p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Quotes</h2>
+      <section className="order-2 md:order-2 rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <h2 className="font-semibold text-slate-900 text-sm">Quotes</h2>
           {role === "BUSINESS" && (
             <Button
               type="button"
@@ -923,6 +930,7 @@ export default function ServiceConversationDetail({
           </div>
         )}
 
+        <div className="p-4 space-y-4">
         {quotes.length === 0 && (
           <p className="text-sm text-slate-500">
             No quotes shared in this conversation yet.
@@ -942,41 +950,76 @@ export default function ServiceConversationDetail({
             comment: defaultComment,
           };
 
+          const statusBadge = (() => {
+            switch (quote.status) {
+              case "pending": return "bg-amber-100 text-amber-700";
+              case "accepted": return "bg-emerald-100 text-emerald-700";
+              case "active": return "bg-blue-100 text-blue-700";
+              case "completed": return "bg-teal-100 text-teal-700";
+              case "declined": return "bg-red-100 text-red-700";
+              case "cancelled": return "bg-slate-100 text-slate-600";
+              default: return "bg-slate-100 text-slate-600";
+            }
+          })();
+
           return (
-            <div key={quote.id} className="border border-slate-200 rounded-xl p-3 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-medium text-sm">Quote {quote.id}</p>
+            <div key={quote.id} className="rounded-xl border border-slate-200 overflow-hidden">
+              {/* Quote header */}
+              <div className="flex items-center justify-between gap-2 px-4 py-3 bg-violet-50 border-b border-violet-100">
                 <div className="flex items-center gap-2">
-                  <p className="text-xs uppercase tracking-wide text-slate-600">
+                  <p className="font-semibold text-sm text-violet-900">Quote</p>
+                  <p className="text-xs text-violet-500 font-mono">#{quote.id.slice(0, 8)}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <p className="text-sm font-bold text-violet-900">R{Number(quote.total || 0).toFixed(2)}</p>
+                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize ${statusBadge}`}>
                     {quote.status}
-                  </p>
+                  </span>
                 </div>
               </div>
 
-              <p className="text-sm">
-                Total: R{Number(quote.total || 0).toFixed(2)}
-              </p>
-              <div className="space-y-1">
-                {quote.lineItems.map((item) => (
-                  <p key={item.id} className="text-xs text-slate-700">
-                    {item.description}: {""}
-                    {item.quantity && item.unit_price
-                      ? `${Number(item.quantity).toFixed(2)} x R${Number(item.unit_price).toFixed(2)} = `
-                      : ""}
-                    R{Number(item.line_total || item.amount || 0).toFixed(2)}
-                  </p>
-                ))}
-              </div>
+              <div className="p-4 space-y-4">
+              {/* Line items */}
+              {quote.lineItems.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Line Items</p>
+                  <div className="rounded-lg overflow-hidden border border-slate-100">
+                    {quote.lineItems.map((item, idx) => (
+                      <div key={item.id} className={`flex items-center justify-between px-3 py-2 text-sm ${idx % 2 === 0 ? "bg-white" : "bg-slate-50"}`}>
+                        <span className="text-slate-700 flex-1 mr-4">{item.description}</span>
+                        <span className="text-slate-500 text-xs mr-3 whitespace-nowrap">
+                          {item.quantity && item.unit_price
+                            ? `${Number(item.quantity).toFixed(0)} × R${Number(item.unit_price).toFixed(2)}`
+                            : ""}
+                        </span>
+                        <span className="font-semibold text-slate-900 whitespace-nowrap">
+                          R{Number(item.line_total || item.amount || 0).toFixed(2)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Milestones */}
               {quote.milestones.length > 0 && (
-                <div className="space-y-1">
-                  {quote.milestones.map((milestone) => (
-                    <p key={milestone.id} className="text-xs text-slate-700">
-                      {milestone.title}: R
-                      {Number(milestone.amount || 0).toFixed(2)} (
-                      {milestone.status}) ·{" "}
-                      {formatDate(milestone.expected_date)}
-                    </p>
-                  ))}
+                <div>
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Milestones</p>
+                  <div className="space-y-2">
+                    {quote.milestones.map((milestone) => {
+                      const milestoneColor = milestone.status === "completed" ? "bg-emerald-500" : milestone.status === "active" ? "bg-blue-500" : "bg-slate-300";
+                      return (
+                        <div key={milestone.id} className="flex items-center gap-3 bg-slate-50 rounded-lg px-3 py-2">
+                          <div className={`w-2 h-2 rounded-full shrink-0 ${milestoneColor}`} />
+                          <span className="text-sm text-slate-700 flex-1">{milestone.title}</span>
+                          <span className="text-sm font-semibold text-slate-900 whitespace-nowrap">R{Number(milestone.amount || 0).toFixed(2)}</span>
+                          {milestone.expected_date && (
+                            <span className="text-xs text-slate-400 whitespace-nowrap">{formatDate(milestone.expected_date)}</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -1110,15 +1153,20 @@ export default function ServiceConversationDetail({
                   </div>
                 </div>
               )}
+              </div>
             </div>
           );
         })}
+        </div>
 
-        {actionError && <p className="text-xs text-red-600">{actionError}</p>}
+        {actionError && <p className="text-xs text-red-600 px-4 pb-4">{actionError}</p>}
       </section>
 
-      <section className="order-1 md:order-3 border rounded-lg bg-white p-4 space-y-4">
-        <h2 className="font-semibold">Messages</h2>
+      <section className="order-1 md:order-3 rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div className="bg-slate-50 px-4 py-3 border-b border-slate-200">
+          <h2 className="font-semibold text-slate-900 text-sm">Messages</h2>
+        </div>
+        <div className="p-4 space-y-4">
 
         <div className="space-y-3 max-h-105 overflow-y-auto pr-1">
           {messages.length === 0 && (

@@ -7,9 +7,10 @@ import {
   business_sections,
   categories,
   listing,
+  service_forms,
   subcategories,
 } from "@/src/db/schema";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { getSignedUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
 
 export async function GET() {
@@ -141,9 +142,23 @@ export async function GET() {
       }),
     );
 
+    // Fetch active service forms for this business to surface form status in the UI
+    const activeForms = await db.query.service_forms.findMany({
+      where: and(
+        eq(service_forms.business_id, userBusiness.id),
+        eq(service_forms.is_active, true),
+      ),
+      columns: { section_id: true },
+    });
+    const sectionFormStatus: Record<string, boolean> = {};
+    for (const form of activeForms) {
+      if (form.section_id) sectionFormStatus[form.section_id] = true;
+    }
+
     return NextResponse.json({
       sections: sectionsWithLabels,
       listings: signedListings,
+      sectionFormStatus,
     });
   } catch (error) {
     console.error("Error fetching menu data:", error);
