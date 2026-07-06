@@ -125,12 +125,12 @@ export default async function CustomerCartPage() {
   const fees = calculateTransactionFees(totalWithDelivery);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       <div className="space-y-2">
         <Badge variant="outline" className="w-fit">
           Product Cart
         </Badge>
-        <h1 className="text-3xl font-bold tracking-tight">Your cart</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Your cart</h1>
         <p className="max-w-2xl text-sm text-slate-600">
           One business per cart. Adjust quantities, remove items, then proceed
           to TradeSafe checkout when you're ready.

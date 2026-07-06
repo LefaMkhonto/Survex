@@ -197,7 +197,7 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
         </Select>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>

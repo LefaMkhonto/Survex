@@ -72,7 +72,7 @@ export default async function SellerOrdersPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Product Orders</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Product Orders</h1>
           <p className="text-sm text-slate-500">
             Manage and track all orders from your customers.
           </p>

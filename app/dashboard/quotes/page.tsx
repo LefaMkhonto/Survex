@@ -50,7 +50,7 @@ export default async function DashboardQuotesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Quotes</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Quotes</h1>
         <p className="text-sm text-slate-500">
           Track quote status and customer responses for your services.
         </p>

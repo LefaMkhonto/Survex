@@ -8,9 +8,9 @@ export const reviewSchema = z.object({
   transactionId: z.string().uuid("Invalid transaction ID"),
   rating: z
     .number()
-    .int()
-    .min(1, "Rating minimum is 1")
-    .max(5, "Rating maximum is 5"),
+    .min(0.5, "Rating minimum is 0.5")
+    .max(5, "Rating maximum is 5")
+    .refine((v) => v % 0.5 === 0, { message: "Rating must be a multiple of 0.5" }),
   comment: z
     .string()
     .max(1000, "Comment must be under 1000 characters")

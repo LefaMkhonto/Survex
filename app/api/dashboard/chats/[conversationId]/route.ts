@@ -7,6 +7,7 @@ import {
   businesses,
   escrow_transactions,
   listing,
+  profiles,
   quote_line_items,
   quotes,
   service_conversations,
@@ -104,6 +105,11 @@ export async function GET(
 
     const listingRecord = await db.query.listing.findFirst({
       where: eq(listing.id, conversation.listing_id),
+    });
+
+    const customerProfile = await db.query.profiles.findFirst({
+      where: eq(profiles.id, conversation.customer_profile_id),
+      columns: { name: true, surname: true, street: true, city: true, town: true, province: true, postalCode: true },
     });
 
     const messages = await db.query.service_messages.findMany({
@@ -224,6 +230,7 @@ export async function GET(
       messages: signedMessages,
       submissions,
       quotes: quoteCards,
+      customerProfile: customerProfile ?? null,
     });
   } catch (error) {
     console.error("Error fetching dashboard conversation detail:", error);

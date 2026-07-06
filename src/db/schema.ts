@@ -7,6 +7,7 @@ import {
   timestamp,
   uuid,
   numeric,
+  real,
   jsonb,
   primaryKey,
   unique,
@@ -1140,7 +1141,7 @@ export const reviews = pgTable(
         onDelete: "cascade",
         onUpdate: "cascade",
       }),
-    rating: integer("rating").notNull(), // 1-5 stars
+    rating: real("rating").notNull(), // 0.5-5.0 in half-star increments
     comment: text("comment").default(""),
     created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
       .defaultNow()

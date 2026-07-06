@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import Sidebar, { type NavItem } from "@/components/dashboard/Sidebar";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,11 @@ export default function DashboardShell({
   logoUrl,
 }: DashboardShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    document.body.classList.toggle("overflow-hidden", drawerOpen);
+    return () => { document.body.classList.remove("overflow-hidden"); };
+  }, [drawerOpen]);
 
   return (
     <div className="flex h-screen bg-slate-50">

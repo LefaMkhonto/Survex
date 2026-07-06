@@ -45,10 +45,10 @@ export default async function CustomerChatsPage() {
   const isEmpty = conversations.length === 0 && productOrders.length === 0;
 
   return (
-    <div className="p-6 max-w-4xl">
+    <div className="p-4 sm:p-6 max-w-4xl">
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight mb-2">Chats</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Chats</h1>
           <p className="text-sm text-slate-500">
             Conversations with businesses about your orders and services.
           </p>

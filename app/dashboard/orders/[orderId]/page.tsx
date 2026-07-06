@@ -152,7 +152,7 @@ export default async function SellerOrderDetailPage({
           ← All orders
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold tracking-tight">Order {payload.order.id.slice(0, 8)}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Order {payload.order.id.slice(0, 8)}</h1>
           <Badge className={statusTone(payload.order.status, payload.escrow?.status || "")}>
             {resolveStatusLabel(payload.order.status, payload.escrow?.status || "")}
           </Badge>

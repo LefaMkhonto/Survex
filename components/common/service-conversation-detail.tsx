@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Paperclip, Star, X } from "lucide-react";
+import { Paperclip, X } from "lucide-react";
+import { StarRating } from "@/components/ui/star-rating";
 import { TransactionProgress } from "@/components/common/allocation-progress";
 import { isQuoteInactiveForReview } from "@/src/lib/quote-review";
 
@@ -92,6 +93,16 @@ type QuoteCard = {
   allocations: QuoteAllocation[];
 };
 
+interface CustomerProfileSnippet {
+  name?: string | null;
+  surname?: string | null;
+  street?: string | null;
+  city?: string | null;
+  town?: string | null;
+  province?: string | null;
+  postalCode?: string | null;
+}
+
 interface ServiceConversationDetailProps {
   conversationId: string;
   listingTitle: string;
@@ -100,6 +111,7 @@ interface ServiceConversationDetailProps {
   messages: ConversationMessage[];
   submissions: FormSubmission[];
   quotes: QuoteCard[];
+  customerProfile?: CustomerProfileSnippet | null;
 }
 
 type DraftLineItem = {
@@ -152,6 +164,7 @@ export default function ServiceConversationDetail({
   messages,
   submissions,
   quotes,
+  customerProfile,
 }: ServiceConversationDetailProps) {
   const [draftMessage, setDraftMessage] = useState("");
   const [draftImages, setDraftImages] = useState<string[]>([]);
@@ -632,12 +645,40 @@ export default function ServiceConversationDetail({
     }
   };
 
+  const locationLine = customerProfile
+    ? [customerProfile.town, customerProfile.city, customerProfile.province, customerProfile.postalCode]
+        .filter(Boolean)
+        .join(", ")
+    : null;
+
   return (
-    <div className="p-6 flex flex-col gap-6 max-w-4xl">
+    <div className="p-4 sm:p-6 flex flex-col gap-6 max-w-4xl">
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{listingTitle}</h1>
         <p className="text-sm text-slate-500 mt-1">Service conversation</p>
       </div>
+
+      {role === "BUSINESS" && customerProfile && (
+        <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 flex flex-wrap items-start gap-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-blue-700 uppercase tracking-wide mb-0.5">Customer</p>
+            <p className="text-sm font-medium text-blue-900">
+              {[customerProfile.name, customerProfile.surname].filter(Boolean).join(" ") || "Unknown"}
+            </p>
+          </div>
+          {(customerProfile.street || locationLine) && (
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-blue-700 uppercase tracking-wide mb-0.5">Location</p>
+              {customerProfile.street && (
+                <p className="text-sm text-blue-800">{customerProfile.street}</p>
+              )}
+              {locationLine && (
+                <p className="text-sm text-blue-800">{locationLine}</p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <section className="order-3 md:order-1 rounded-xl border border-indigo-200 bg-white overflow-hidden">
         <div className="bg-indigo-50 px-4 py-3 border-b border-indigo-200 flex items-center justify-between">
@@ -1049,29 +1090,14 @@ export default function ServiceConversationDetail({
                         5 stars means perfect treatment. Reduce it if needed.
                       </p>
                     </div>
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <label
-                          key={star}
-                          className="cursor-pointer rounded-md p-1 transition hover:bg-muted"
-                        >
-                          <input
-                            className="sr-only"
-                            type="radio"
-                            name="rating"
-                            value={star}
-                            checked={star === draft.rating}
-                            onChange={() =>
-                              updateReviewDraft(quote.id, { rating: star })
-                            }
-                          />
-                          <Star
-                            className={`h-5 w-5 ${star <= draft.rating ? "fill-amber-400 text-amber-500" : "text-slate-300"}`}
-                          />
-                        </label>
-                      ))}
-                      <span className="ml-2 text-sm text-muted-foreground">
-                        {draft.rating}/5
+                    <div className="flex items-center gap-3">
+                      <StarRating
+                        value={draft.rating}
+                        onChange={(v) => updateReviewDraft(quote.id, { rating: v })}
+                        size="lg"
+                      />
+                      <span className="text-sm text-muted-foreground">
+                        {draft.rating} / 5
                       </span>
                     </div>
                   </div>

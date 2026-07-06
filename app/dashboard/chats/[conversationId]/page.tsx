@@ -43,6 +43,7 @@ export default async function DashboardConversationDetailPage({
     messages,
     submissions,
     quotes,
+    customerProfile,
   } = await response.json();
 
   return (
@@ -54,6 +55,7 @@ export default async function DashboardConversationDetailPage({
       messages={messages}
       submissions={submissions as any}
       quotes={quotes as any}
+      customerProfile={customerProfile ?? null}
     />
   );
 }

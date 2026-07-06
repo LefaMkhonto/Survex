@@ -79,7 +79,7 @@ export default async function DashboardLayout({
       email={email ?? undefined}
       logoUrl={signedLogoUrl || undefined}
     >
-      <div className="max-w-7xl mx-auto p-6">{children}</div>
+      <div className="max-w-7xl mx-auto p-4 sm:p-6">{children}</div>
     </DashboardShell>
   );
 }

@@ -13,7 +13,11 @@ import {
 import ProductOrderActions from "@/components/common/ProductOrderActions";
 import ProductOrderTimeline from "@/components/common/ProductOrderTimeline";
 import ProductOrderChat from "@/components/common/ProductOrderChat";
+import ProductOrderReview from "@/components/common/ProductOrderReview";
 import ConsentBanner from "@/components/common/ConsentBanner";
+import { db } from "@/src/db";
+import { reviews } from "@/src/db/schema";
+import { and, eq } from "drizzle-orm";
 
 type Message = {
   id: string;
@@ -149,6 +153,21 @@ export default async function ProductOrderDetailPage({
 
   const payload = (await response.json()) as OrderResponse;
 
+  const isReviewable =
+    payload.order.status === "funds_released" ||
+    payload.order.status === "completed";
+
+  const existingReview = isReviewable
+    ? await db.query.reviews.findFirst({
+        where: and(
+          eq(reviews.transaction_type, "product"),
+          eq(reviews.transaction_id, orderId),
+          eq(reviews.reviewer_profile_id, user.id),
+        ),
+        columns: { rating: true, comment: true },
+      })
+    : null;
+
   const productSubtotal = payload.items.reduce((sum, i) => sum + i.lineTotal, 0);
   const hasFees =
     Number(payload.escrow?.milestoneAmount ?? 0) > 0 ||
@@ -163,12 +182,12 @@ export default async function ProductOrderDetailPage({
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       <div className="space-y-2">
         <Link href="/customer-dashboard/orders" className="text-sm text-slate-600 underline">
           ← All orders
         </Link>
-        <h1 className="text-3xl font-bold tracking-tight">Order tracking</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Order tracking</h1>
         <p className="max-w-2xl text-sm text-slate-600">
           Follow your order through TradeSafe escrow and take action once it arrives.
         </p>
@@ -405,6 +424,17 @@ export default async function ProductOrderDetailPage({
                 Funds have been released to the seller. Thank you for using Survex.
               </p>
             </div>
+          )}
+
+          {isReviewable && (
+            <ProductOrderReview
+              orderId={payload.order.id}
+              existingReview={
+                existingReview
+                  ? { rating: existingReview.rating ?? 5, comment: existingReview.comment ?? "" }
+                  : null
+              }
+            />
           )}
           {payload.order.status === "disputed" &&
             TRADESAFE_ESCALATED_ESCROW.has(payload.escrow?.status || "") && (

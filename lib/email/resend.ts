@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 
-export const FROM = "Survex <onboarding@resend.dev>";
+export const FROM = "Survex <admin@survex.co.za>";
 export const BASE_URL =
   process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 

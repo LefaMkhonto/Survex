@@ -103,12 +103,12 @@ export default async function CustomerOrdersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
+    <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
       <div className="space-y-2">
         <Link href="/customer-dashboard" className="text-sm text-slate-600 underline">
           ← Dashboard
         </Link>
-        <h1 className="text-3xl font-bold tracking-tight">Your orders</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Your orders</h1>
         <p className="text-sm text-slate-600">
           All product orders with their escrow status and tracking.
         </p>

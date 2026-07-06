@@ -183,6 +183,13 @@
       "when": 1782748155524,
       "tag": "0025_add_phone_number_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1782974972737,
+      "tag": "0026_cold_gladiator",
+      "breakpoints": true
     }
   ]
 }

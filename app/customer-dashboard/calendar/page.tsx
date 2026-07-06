@@ -67,9 +67,9 @@ export default async function CustomerCalendarPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto p-6 space-y-6">
+    <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Milestone Calendar</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Milestone Calendar</h1>
         <p className="text-sm text-slate-500">
           View your upcoming milestone dates and statuses.
         </p>

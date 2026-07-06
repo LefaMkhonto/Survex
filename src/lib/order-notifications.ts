@@ -12,7 +12,7 @@ function resend() {
   return process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 }
 
-const FROM = "Survex <onboarding@resend.dev>";
+const FROM = "Survex <admin@survex.co.za>";
 const BASE = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
