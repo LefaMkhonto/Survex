@@ -15,7 +15,7 @@ export async function POST(request: Request) {
 
     const data = await resend.emails.send({
       from: "Survex Escrow <admin@survex.co.za>",
-      to: "mkhontolefa90@gmail.com",
+      to: email,
       subject: accepted
         ? "Escrow transaction cancelled"
         : "Cancellation request rejected",

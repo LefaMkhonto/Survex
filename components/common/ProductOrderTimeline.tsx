@@ -74,7 +74,7 @@ export default function ProductOrderTimeline({
         <>
           {DISPUTE_STEPS.map((step) => {
             const active =
-              (step.key === "disputed" && (escrowStatus === "DISPUTED" || orderStatus === "disputed")) ||
+              (step.key === "disputed" && escrowStatus === "DISPUTED") ||
               (step.key === "funds_frozen" && escrowStatus === "FUNDS_FROZEN_FOR_DISPUTE") ||
               (step.key === "arbitration" &&
                 (escrowStatus === "ARBITRATION" ||

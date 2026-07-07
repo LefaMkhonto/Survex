@@ -55,20 +55,37 @@ export default function DisputesAndArbitrationGuide() {
           caption="A milestone in Disputed status from the buyer's view."
         />
         <Note>
-          The seller receives an email notification immediately. Funds are
-          frozen — neither side can release or cancel them until the dispute is
-          resolved or escalated to arbitration.
+          The seller receives an email notification immediately and has{" "}
+          <strong>24 hours</strong> to respond. Funds stay frozen in escrow —
+          neither side can release or cancel them while the dispute is open.
+          Each dispute you raise counts toward a running total for this order
+          or milestone: on the <strong>third dispute</strong>, the case moves
+          straight into Survex&apos;s internal review (see step 4), no matter
+          what the seller does next.
         </Note>
       </Step>
 
       <Step n={3} title="Respond to the dispute (seller)">
         <p>
-          As a seller, you&apos;ll receive an email when a dispute is raised.
-          Open the order in your dashboard to read the buyer&apos;s concern and
-          respond. You can offer to redo the work, provide evidence that the
-          deliverable meets the agreed scope, or propose a partial refund
-          through a revised milestone amount.
+          As a seller, you&apos;ll receive an email when a dispute is raised
+          and have <strong>24 hours</strong> to act. You can:
         </p>
+        <ul className="list-disc list-inside space-y-1 text-slate-700 text-sm">
+          <li>
+            <strong>Acknowledge and redo the work</strong> — the order/milestone
+            goes back to in-progress, and once you re-mark it delivered the
+            buyer reviews it again.
+          </li>
+          <li>
+            <strong>Refund the buyer</strong> — this cancels the transaction
+            and returns the full amount from escrow.
+          </li>
+          <li>
+            <strong>Escalate straight to Survex</strong> — if you and the buyer
+            are at an impasse, either of you can skip ahead to internal review
+            without waiting for a third dispute.
+          </li>
+        </ul>
         <Shot
           id="disp-03-disputed-seller"
           route="/dashboard/orders/[orderId]"
@@ -77,41 +94,54 @@ export default function DisputesAndArbitrationGuide() {
           caption="The disputed milestone from the seller's dashboard."
         />
         <Note kind="warn">
-          Ignoring a dispute is the worst outcome for a seller — if the dispute
-          escalates to arbitration and you haven&apos;t responded, the decision
-          is more likely to favour the buyer. Respond promptly and constructively.
+          If you don&apos;t respond within 24 hours, the system automatically
+          cancels the transaction and refunds the buyer in full — there is no
+          admin step in between. Ignoring a dispute is the worst outcome for a
+          seller.
         </Note>
       </Step>
 
-      <Step n={4} title="Resolve directly — or escalate">
+      <Step n={4} title="Resolve directly — or move to internal review">
         <p>
-          If you reach an agreement in chat, either party can accept or decline
-          the disputed delivery. Accepting releases funds normally; declining
-          keeps them frozen and moves the dispute toward arbitration. If neither
-          party resolves within the dispute window, Survex steps in.
+          If the seller redoes the work, the buyer reviews it again and can
+          accept (releasing funds normally) or dispute once more. Two things
+          can end this back-and-forth and move the case into{" "}
+          <strong>Survex&apos;s internal review</strong>, before TradeSafe is
+          ever involved:
+        </p>
+        <ul className="list-disc list-inside space-y-1 text-slate-700 text-sm">
+          <li>The same order/milestone reaches its <strong>third dispute</strong>.</li>
+          <li>Either the buyer or seller chooses to escalate directly during an open dispute.</li>
+        </ul>
+        <p>
+          Either way, funds freeze in escrow and the case opens for Survex
+          review — this is handled entirely by the Survex team first, and does{" "}
+          <strong>not</strong> hand anything to TradeSafe at this point.
         </p>
         <Shot
           id="disp-04-funds-frozen"
           route="/customer-dashboard/orders/[orderId]"
           state="escrow FUNDS_FROZEN_FOR_DISPUTE, arbitration_at set"
           as="buyer"
-          caption="Funds frozen pending arbitration after the dispute window passed."
+          caption="Funds frozen pending Survex's internal review after the third dispute."
         />
       </Step>
 
-      <Step n={5} title="Arbitration — submitting evidence">
+      <Step n={5} title="Internal review — submitting evidence">
         <p>
-          When a dispute escalates to arbitration, both parties are invited to
-          submit evidence. You&apos;ll receive an email with a deadline — usually
-          48 hours. Evidence can include screenshots, files, chat transcripts, or
-          any documentation that shows what was agreed and what was delivered.
+          Once a case is frozen for internal review, both parties are invited
+          to submit evidence — screenshots, files, chat transcripts, or any
+          documentation that shows what was agreed and what was delivered.
+          There&apos;s no fixed submission deadline; submit as soon as you can,
+          since the Survex team reviews and proposes a resolution once it has
+          enough information from both sides.
         </p>
         <Shot
           id="disp-05-evidence-upload"
           route="/customer-dashboard/orders/[orderId]"
           state="arbitration_evidence table, both submitter_roles present, consent_requests pending"
           as="buyer"
-          caption="The evidence submission panel during arbitration."
+          caption="The evidence submission panel during internal review."
         />
         <Shot
           id="disp-06-evidence-seller"
@@ -121,30 +151,45 @@ export default function DisputesAndArbitrationGuide() {
           caption="The same evidence panel from the seller's side."
         />
         <Note>
-          Arbitration consent must be given by both parties before the process
-          begins. The consent request expires after 24 hours — if either party
-          doesn&apos;t consent, Survex support handles the case directly.
+          After reviewing, Survex proposes a resolution — a full refund to the
+          buyer or a full release to the seller — and asks both parties to
+          consent. You&apos;ll have <strong>24 hours</strong> to consent or
+          reject.
         </Note>
       </Step>
 
-      <Step n={6} title="Arbitration decision">
+      <Step n={6} title="Resolution — internal decision or TradeSafe escalation">
         <p>
-          Once evidence is reviewed, Survex issues a binding decision. The
-          outcome will be one of: funds released to the seller, funds refunded
-          to the buyer, or a split. Both parties are notified by email and the
-          decision is logged on the order.
+          What happens next depends on how both parties respond to Survex&apos;s
+          proposed resolution:
+        </p>
+        <ul className="list-disc list-inside space-y-1 text-slate-700 text-sm">
+          <li>
+            <strong>Both parties consent</strong> — the proposed outcome is
+            executed immediately: funds are either released to the seller or
+            refunded to the buyer in full.
+          </li>
+          <li>
+            <strong>Either party rejects</strong> — the case is handed to{" "}
+            <strong>TradeSafe&apos;s own arbitration team</strong>, whose
+            decision is final and outside Survex&apos;s control.
+          </li>
+        </ul>
+        <p>
+          Both parties are notified by email and the outcome is logged on the
+          order.
         </p>
         <Shot
           id="disp-07-decision"
           route="/customer-dashboard/orders/[orderId]"
           state="arbitration_decisions row present, decision logged on order"
           as="buyer"
-          caption="A completed arbitration showing the decision on the order."
+          caption="A completed dispute showing the decision on the order."
         />
         <Note kind="warn">
-          Arbitration decisions are final. If you believe there has been an
-          error, contact Survex support within 7 days of the decision with new
-          evidence — routine appeals without new evidence are not accepted.
+          Decisions reached this way are final. If you believe there has been
+          an error, contact Survex support with new evidence — routine appeals
+          without new evidence are not accepted.
         </Note>
       </Step>
 
