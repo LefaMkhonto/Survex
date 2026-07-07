@@ -1,18 +1,21 @@
 import * as React from "react";
 import {
-  Body,
   Button,
   Column,
-  Container,
-  Head,
   Hr,
-  Html,
-  Preview,
   Row,
   Section,
-  Tailwind,
   Text,
 } from "@react-email/components";
+import EmailLayout from "@/lib/email/components/EmailLayout";
+import {
+  buttonRow,
+  buttonStyle,
+  colors,
+  mutedText,
+  paragraph,
+  title,
+} from "@/lib/email/theme";
 
 export interface OrderLineItem {
   title: string;
@@ -38,120 +41,69 @@ export default function OrderNewSellerEmail({
   const shortId = orderId.slice(0, 8);
 
   return (
-    <Html>
-      <Head />
-      <Preview>New order from {buyerName} — ref {shortId}</Preview>
-      <Tailwind>
-        <Body style={main}>
-          <Container style={container}>
-            <Text style={eyebrow}>Survex</Text>
-            <Text style={title}>New order received</Text>
-            <Text style={paragraph}>
-              <strong>{buyerName}</strong> has placed an order. Payment is
-              secured in escrow and will be released once the buyer confirms
-              delivery.
-            </Text>
+    <EmailLayout
+      preview={`New order from ${buyerName} — ref ${shortId}`}
+      accent="primary"
+    >
+      <Text style={title}>New order received</Text>
+      <Text style={paragraph}>
+        <strong>{buyerName}</strong> has placed an order. Payment is secured
+        in escrow and will be released once the buyer confirms delivery.
+      </Text>
 
-            <Section style={tableSection}>
-              <Row style={tableHeader}>
-                <Column style={colItem}><Text style={headerText}>Item</Text></Column>
-                <Column style={colQty}><Text style={headerText}>Qty</Text></Column>
-                <Column style={colPrice}><Text style={headerTextRight}>Total</Text></Column>
-              </Row>
-              <Hr style={divider} />
-              {items.map((item, i) => (
-                <Row key={i} style={tableRow}>
-                  <Column style={colItem}>
-                    <Text style={cellText}>{item.title}</Text>
-                  </Column>
-                  <Column style={colQty}>
-                    <Text style={cellText}>{item.quantity}</Text>
-                  </Column>
-                  <Column style={colPrice}>
-                    <Text style={cellTextRight}>R {item.lineTotal}</Text>
-                  </Column>
-                </Row>
-              ))}
-              <Hr style={divider} />
-              <Row style={tableRow}>
-                <Column style={colItem}><Text style={totalLabel}>Total</Text></Column>
-                <Column style={colQty}></Column>
-                <Column style={colPrice}><Text style={totalValue}>R {total}</Text></Column>
-              </Row>
-            </Section>
+      <Section style={tableSection}>
+        <Row style={tableHeader}>
+          <Column style={colItem}><Text style={headerText}>Item</Text></Column>
+          <Column style={colQty}><Text style={headerText}>Qty</Text></Column>
+          <Column style={colPrice}><Text style={headerTextRight}>Total</Text></Column>
+        </Row>
+        <Hr style={divider} />
+        {items.map((item, i) => (
+          <Row key={i} style={tableRow}>
+            <Column style={colItem}>
+              <Text style={cellText}>{item.title}</Text>
+            </Column>
+            <Column style={colQty}>
+              <Text style={cellText}>{item.quantity}</Text>
+            </Column>
+            <Column style={colPrice}>
+              <Text style={cellTextRight}>R {item.lineTotal}</Text>
+            </Column>
+          </Row>
+        ))}
+        <Hr style={divider} />
+        <Row style={tableRow}>
+          <Column style={colItem}><Text style={totalLabel}>Total</Text></Column>
+          <Column style={colQty}></Column>
+          <Column style={colPrice}><Text style={totalValue}>R {total}</Text></Column>
+        </Row>
+      </Section>
 
-            <Text style={muted}>Order ref: {shortId}</Text>
+      <Text style={mutedText}>Order ref: {shortId}</Text>
 
-            <Text style={paragraph}>
-              Prepare and dispatch the order, then mark it as dispatched in your
-              dashboard. Funds are released after the buyer confirms receipt.
-            </Text>
+      <Text style={paragraph}>
+        Prepare and dispatch the order, then mark it as dispatched in your
+        dashboard. Funds are released after the buyer confirms receipt.
+      </Text>
 
-            <Section style={buttonRow}>
-              <Button
-                style={button}
-                href={`${baseUrl}/dashboard/orders/${orderId}`}
-              >
-                View order
-              </Button>
-            </Section>
-
-            <Hr style={hr} />
-            <Text style={footer}>
-              Survex — South Africa's escrow-protected marketplace.
-            </Text>
-          </Container>
-        </Body>
-      </Tailwind>
-    </Html>
+      <Section style={buttonRow}>
+        <Button
+          style={buttonStyle("primary")}
+          href={`${baseUrl}/dashboard/orders/${orderId}`}
+        >
+          View order
+        </Button>
+      </Section>
+    </EmailLayout>
   );
 }
 
-const main = {
-  backgroundColor: "#f8fafc",
-  fontFamily:
-    '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif',
-};
-
-const container = {
-  margin: "0 auto",
-  padding: "40px 24px 48px",
-  maxWidth: "640px",
-  backgroundColor: "#ffffff",
-  borderRadius: "20px",
-  border: "1px solid #e5e7eb",
-};
-
-const eyebrow = {
-  color: "#0f766e",
-  fontSize: "12px",
-  fontWeight: "700",
-  letterSpacing: "0.08em",
-  textTransform: "uppercase" as const,
-  margin: "0 0 12px",
-};
-
-const title = {
-  fontSize: "28px",
-  lineHeight: "36px",
-  fontWeight: "700",
-  color: "#111827",
-  margin: "0 0 16px",
-};
-
-const paragraph = {
-  fontSize: "16px",
-  lineHeight: "26px",
-  color: "#374151",
-  margin: "16px 0",
-};
-
 const tableSection = {
   margin: "24px 0",
-  backgroundColor: "#f8fafc",
+  backgroundColor: colors.background,
   borderRadius: "10px",
   padding: "4px 16px",
-  border: "1px solid #e5e7eb",
+  border: `1px solid ${colors.cardBorder}`,
 };
 
 const tableHeader = { margin: "0" };
@@ -160,7 +112,7 @@ const tableRow = { margin: "0" };
 const headerText = {
   fontSize: "12px",
   fontWeight: "700",
-  color: "#6b7280",
+  color: colors.mutedForeground,
   textTransform: "uppercase" as const,
   letterSpacing: "0.05em",
   margin: "12px 0",
@@ -168,25 +120,20 @@ const headerText = {
 
 const headerTextRight = { ...headerText, textAlign: "right" as const };
 
-const cellText = {
-  fontSize: "15px",
-  color: "#374151",
-  margin: "10px 0",
-};
-
+const cellText = { fontSize: "15px", color: colors.foreground, margin: "10px 0" };
 const cellTextRight = { ...cellText, textAlign: "right" as const };
 
 const totalLabel = {
   fontSize: "15px",
   fontWeight: "700",
-  color: "#111827",
+  color: colors.foreground,
   margin: "12px 0",
 };
 
 const totalValue = {
   fontSize: "15px",
   fontWeight: "700",
-  color: "#0f766e",
+  color: colors.primary,
   textAlign: "right" as const,
   margin: "12px 0",
 };
@@ -194,27 +141,4 @@ const totalValue = {
 const colItem = { width: "55%" };
 const colQty = { width: "15%" };
 const colPrice = { width: "30%" };
-const divider = { borderColor: "#e5e7eb", margin: "4px 0" };
-
-const muted = { fontSize: "13px", color: "#94a3b8", margin: "0 0 16px" };
-const buttonRow = { margin: "28px 0" };
-
-const button = {
-  backgroundColor: "#0f766e",
-  borderRadius: "10px",
-  color: "#ffffff",
-  fontSize: "16px",
-  fontWeight: "700",
-  textDecoration: "none",
-  display: "inline-block",
-  padding: "14px 24px",
-};
-
-const hr = { borderColor: "#e5e7eb", margin: "28px 0 16px" };
-
-const footer = {
-  color: "#6b7280",
-  fontSize: "12px",
-  lineHeight: "18px",
-  margin: "0",
-};
+const divider = { borderColor: colors.cardBorder, margin: "4px 0" };
