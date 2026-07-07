@@ -591,6 +591,7 @@ export const service_messages = pgTable("service_messages", {
   sender_role: text("sender_role").notNull().default("CUSTOMER"), // NEW - requires migration
   body: text("body").notNull().default(""), // NEW - requires migration
   image_urls: text("image_urls").array().notNull().default([]),
+  attachments: jsonb("attachments").notNull().default([]),
   metadata: jsonb("metadata"), // NEW - requires migration
   read_at: timestamp("read_at", {
     withTimezone: true,
