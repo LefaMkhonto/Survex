@@ -42,3 +42,6 @@ next-env.d.ts
 
 # worktrees
 .worktrees
+
+# subagent-driven-development scratch (ledger, task briefs/reports, diffs)
+.superpowers
