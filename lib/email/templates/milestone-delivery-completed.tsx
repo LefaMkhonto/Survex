@@ -1,4 +1,4 @@
-﻿import * as React from "react";
+import * as React from "react";
 import { Button, Section, Text } from "@react-email/components";
 import EmailLayout from "@/lib/email/components/EmailLayout";
 import {
