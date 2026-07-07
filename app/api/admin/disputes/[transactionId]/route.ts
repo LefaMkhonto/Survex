@@ -188,32 +188,12 @@ export async function POST(
         actionType === "full_refund_buyer" ? "Full Refund to Buyer" : "Full Release to Seller";
       const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
-      const emailHtml = (role: string, dashboardPath: string) => `
-        <div style="background:#f8fafc;padding:40px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
-          <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:16px;border:1px solid #e2e8f0;padding:40px 32px">
-            <p style="margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7c3aed">Survex Arbitration</p>
-            <h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#0f172a">Consent required: ${actionLabel}</h1>
-            <p style="font-size:15px;line-height:24px;color:#374151">
-              Following our arbitration review, the Survex team has proposed the following resolution for your dispute:
-            </p>
-            <div style="margin:16px 0;padding:16px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px">
-              <p style="margin:0;font-size:16px;font-weight:700;color:#5b21b6">${actionLabel}</p>
-              ${body.notes ? `<p style="margin:8px 0 0;font-size:14px;color:#6d28d9">${body.notes}</p>` : ""}
-            </div>
-            <p style="font-size:15px;line-height:24px;color:#374151">
-              As the <strong>${role}</strong> on this transaction, you have <strong>24 hours</strong> to consent or reject this resolution via your order page.
-            </p>
-            <p style="font-size:13px;color:#94a3b8">
-              If either party rejects, or if no response is received within 24 hours, the dispute will be escalated to TradeSafe for external arbitration.
-            </p>
-            <div style="margin:28px 0">
-              <a href="${baseUrl}${dashboardPath}" style="display:inline-block;background:#5b21b6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-size:15px;font-weight:600">Review & respond</a>
-            </div>
-          </div>
-        </div>`;
-
       if (transaction.order_id) {
         const { Resend } = await import("resend");
+        const { render } = await import("@react-email/render");
+        const { default: ArbitrationConsentRequestEmail } = await import(
+          "@/lib/email/templates/arbitration-consent-request"
+        );
         const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
         if (resend) {
           await Promise.allSettled([
@@ -222,7 +202,14 @@ export async function POST(
                   from: "Survex Arbitration <admin@survex.co.za>",
                   to: buyer.email,
                   subject: `[Action required] Consent requested: ${actionLabel}`,
-                  html: emailHtml("buyer", `/customer-dashboard/orders/${transaction.order_id}`),
+                  html: await render(
+                    ArbitrationConsentRequestEmail({
+                      actionLabel,
+                      role: "buyer",
+                      notes: body.notes || undefined,
+                      dashboardHref: `${baseUrl}/customer-dashboard/orders/${transaction.order_id}`,
+                    }),
+                  ),
                 })
               : null,
             seller?.email
@@ -230,7 +217,14 @@ export async function POST(
                   from: "Survex Arbitration <admin@survex.co.za>",
                   to: seller.email,
                   subject: `[Action required] Consent requested: ${actionLabel}`,
-                  html: emailHtml("seller", `/dashboard/orders/${transaction.order_id}`),
+                  html: await render(
+                    ArbitrationConsentRequestEmail({
+                      actionLabel,
+                      role: "seller",
+                      notes: body.notes || undefined,
+                      dashboardHref: `${baseUrl}/dashboard/orders/${transaction.order_id}`,
+                    }),
+                  ),
                 })
               : null,
           ]);

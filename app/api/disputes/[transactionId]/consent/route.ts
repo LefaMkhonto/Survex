@@ -313,23 +313,12 @@ export async function POST(
         updated.action_type === "full_refund_buyer" ? "Full Refund to Buyer" : "Full Release to Seller";
       const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
-      const outcomeHtml = (role: string, dashboardPath: string) => `
-        <div style="background:#f8fafc;padding:40px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
-          <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:16px;border:1px solid #e2e8f0;padding:40px 32px">
-            <p style="margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#059669">Survex Arbitration</p>
-            <h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#0f172a">Dispute resolved: ${actionLabel}</h1>
-            <p style="font-size:15px;line-height:24px;color:#374151">
-              Both parties have consented to the proposed resolution. The following action has been executed:
-            </p>
-            <div style="margin:16px 0;padding:16px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px">
-              <p style="margin:0;font-size:16px;font-weight:700;color:#065f46">${actionLabel}</p>
-            </div>
-            <a href="${baseUrl}${dashboardPath}" style="display:inline-block;background:#065f46;color:#fff;text-decoration:none;padding:12px 24px;border-radius:10px;font-size:15px;font-weight:600">View order</a>
-          </div>
-        </div>`;
-
       try {
         const { Resend } = await import("resend");
+        const { render } = await import("@react-email/render");
+        const { default: ArbitrationResolvedEmail } = await import(
+          "@/lib/email/templates/arbitration-resolved"
+        );
         const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
         if (resend && transaction.order_id) {
           await Promise.allSettled([
@@ -338,7 +327,12 @@ export async function POST(
                   from: "Survex Arbitration <admin@survex.co.za>",
                   to: buyer.email,
                   subject: `Dispute resolved: ${actionLabel}`,
-                  html: outcomeHtml("buyer", `/customer-dashboard/orders/${transaction.order_id}`),
+                  html: await render(
+                    ArbitrationResolvedEmail({
+                      actionLabel,
+                      dashboardHref: `${baseUrl}/customer-dashboard/orders/${transaction.order_id}`,
+                    }),
+                  ),
                 })
               : null,
             seller?.email
@@ -346,7 +340,12 @@ export async function POST(
                   from: "Survex Arbitration <admin@survex.co.za>",
                   to: seller.email,
                   subject: `Dispute resolved: ${actionLabel}`,
-                  html: outcomeHtml("seller", `/dashboard/orders/${transaction.order_id}`),
+                  html: await render(
+                    ArbitrationResolvedEmail({
+                      actionLabel,
+                      dashboardHref: `${baseUrl}/dashboard/orders/${transaction.order_id}`,
+                    }),
+                  ),
                 })
               : null,
           ]);
