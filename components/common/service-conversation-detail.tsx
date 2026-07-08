@@ -4,10 +4,23 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Paperclip, X } from "lucide-react";
+import { FileText, Paperclip, X } from "lucide-react";
 import { StarRating } from "@/components/ui/star-rating";
 import { TransactionProgress } from "@/components/common/allocation-progress";
 import { isQuoteInactiveForReview } from "@/src/lib/quote-review";
+
+type MessageAttachment = {
+  url: string;
+  name: string;
+  mimeType: string;
+  kind: "image" | "document";
+};
+
+type DraftAttachment = {
+  dataUrl: string;
+  name: string;
+  kind: "image" | "document";
+};
 
 type ConversationMessage = {
   id: string;
@@ -15,6 +28,7 @@ type ConversationMessage = {
   sender_role: string;
   body: string;
   image_urls?: string[] | null;
+  attachments?: MessageAttachment[] | null;
   created_at: string;
 };
 
@@ -126,6 +140,20 @@ type DraftMilestone = {
   expectedDate: string;
 };
 
+const ACCEPTED_ATTACHMENT_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "text/plain",
+  "text/csv",
+].join(",");
+
 function formatDate(value: string | null | undefined) {
   if (!value) return "-";
   const parsed = new Date(value);
@@ -167,11 +195,11 @@ export default function ServiceConversationDetail({
   customerProfile,
 }: ServiceConversationDetailProps) {
   const [draftMessage, setDraftMessage] = useState("");
-  const [draftImages, setDraftImages] = useState<string[]>([]);
+  const [draftAttachments, setDraftAttachments] = useState<DraftAttachment[]>([]);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
-  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const attachmentInputRef = useRef<HTMLInputElement | null>(null);
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [quoteError, setQuoteError] = useState("");
@@ -250,30 +278,35 @@ export default function ServiceConversationDetail({
     );
   }, [quotes]);
 
-  const addDraftImages = async (files: FileList | null) => {
+  const addDraftAttachments = async (files: FileList | null) => {
     if (!files?.length) return;
 
-    const remainingSlots = Math.max(0, 5 - draftImages.length);
+    const remainingSlots = Math.max(0, 5 - draftAttachments.length);
     const selectedFiles = Array.from(files).slice(0, remainingSlots);
 
-    const imageDataUrls = await Promise.all(
+    const newAttachments = await Promise.all(
       selectedFiles.map(
         (file) =>
-          new Promise<string>((resolve, reject) => {
+          new Promise<DraftAttachment>((resolve, reject) => {
             const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onload = () =>
+              resolve({
+                dataUrl: String(reader.result || ""),
+                name: file.name,
+                kind: file.type.startsWith("image/") ? "image" : "document",
+              });
             reader.onerror = () => reject(new Error("Failed to read file"));
             reader.readAsDataURL(file);
           }),
       ),
     );
 
-    setDraftImages((prev) => [...prev, ...imageDataUrls].slice(0, 5));
+    setDraftAttachments((prev) => [...prev, ...newAttachments].slice(0, 5));
   };
 
-  const removeDraftImage = (index: number) => {
-    setDraftImages((prev) =>
-      prev.filter((_, imageIndex) => imageIndex !== index),
+  const removeDraftAttachment = (index: number) => {
+    setDraftAttachments((prev) =>
+      prev.filter((_, attachmentIndex) => attachmentIndex !== index),
     );
   };
 
@@ -306,7 +339,7 @@ export default function ServiceConversationDetail({
   };
 
   const sendMessage = async () => {
-    if (!draftMessage.trim() && draftImages.length === 0) {
+    if (!draftMessage.trim() && draftAttachments.length === 0) {
       setError("Message cannot be empty.");
       return;
     }
@@ -323,7 +356,10 @@ export default function ServiceConversationDetail({
         body: JSON.stringify({
           conversationId,
           body: draftMessage.trim(),
-          imageDataUrls: draftImages,
+          attachments: draftAttachments.map((attachment) => ({
+            dataUrl: attachment.dataUrl,
+            name: attachment.name,
+          })),
         }),
       });
 
@@ -335,7 +371,7 @@ export default function ServiceConversationDetail({
       }
 
       setDraftMessage("");
-      setDraftImages([]);
+      setDraftAttachments([]);
       window.location.reload();
     } catch {
       setError("Failed to send message.");
@@ -571,7 +607,7 @@ export default function ServiceConversationDetail({
           body: JSON.stringify({
             conversationId,
             body: "The buyer has requested cancellation for this allocation.",
-            imageDataUrls: [],
+            attachments: [],
           }),
         });
 
@@ -1202,8 +1238,17 @@ export default function ServiceConversationDetail({
           {messages.map((message) => {
             const ownMessage = message.sender_profile_id === currentUserId;
             const senderLabel = getSenderLabel(message.sender_role, ownMessage);
-            const imageUrls = message.image_urls || [];
-            const hasImages = imageUrls.length > 0;
+            const legacyImageUrls = message.image_urls || [];
+            const attachments = message.attachments || [];
+            const imageAttachments = [
+              ...legacyImageUrls.map((url) => ({ url, name: "Image" })),
+              ...attachments.filter((attachment) => attachment.kind === "image"),
+            ];
+            const documentAttachments = attachments.filter(
+              (attachment) => attachment.kind === "document",
+            );
+            const hasImages = imageAttachments.length > 0;
+            const hasDocuments = documentAttachments.length > 0;
 
             return (
               <div
@@ -1231,17 +1276,17 @@ export default function ServiceConversationDetail({
                     >
                       {hasImages && (
                         <div
-                          className={`grid gap-2 ${imageUrls.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
+                          className={`grid gap-2 ${imageAttachments.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}
                         >
-                          {imageUrls.map((imageUrl, index) => (
+                          {imageAttachments.map((image, index) => (
                             <button
-                              key={`${message.id}-${index}`}
+                              key={`${message.id}-image-${index}`}
                               type="button"
-                              onClick={() => setLightboxImage(imageUrl)}
+                              onClick={() => setLightboxImage(image.url)}
                               className="overflow-hidden rounded-lg"
                             >
                               <img
-                                src={imageUrl}
+                                src={image.url}
                                 alt={`Attachment ${index + 1}`}
                                 className="h-28 w-full object-cover"
                               />
@@ -1249,9 +1294,29 @@ export default function ServiceConversationDetail({
                           ))}
                         </div>
                       )}
+                      {hasDocuments && (
+                        <div className={`space-y-1.5 ${hasImages ? "mt-2" : ""}`}>
+                          {documentAttachments.map((doc, index) => (
+                            <a
+                              key={`${message.id}-doc-${index}`}
+                              href={doc.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm ${
+                                ownMessage
+                                  ? "border-blue-400 bg-blue-500 text-white"
+                                  : "border-slate-300 bg-white text-slate-700"
+                              }`}
+                            >
+                              <FileText className="h-4 w-4 shrink-0" />
+                              <span className="truncate">{doc.name}</span>
+                            </a>
+                          ))}
+                        </div>
+                      )}
                       {message.body && (
                         <p
-                          className={`text-sm whitespace-pre-wrap ${hasImages ? "mt-2" : ""}`}
+                          className={`text-sm whitespace-pre-wrap ${hasImages || hasDocuments ? "mt-2" : ""}`}
                         >
                           {message.body}
                         </p>
@@ -1268,21 +1333,30 @@ export default function ServiceConversationDetail({
         </div>
 
         <div className="space-y-2">
-          {draftImages.length > 0 && (
+          {draftAttachments.length > 0 && (
             <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-              {draftImages.map((imageUrl, index) => (
+              {draftAttachments.map((attachment, index) => (
                 <div
-                  key={`${imageUrl}-${index}`}
+                  key={`${attachment.name}-${index}`}
                   className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
                 >
-                  <img
-                    src={imageUrl}
-                    alt={`Draft ${index + 1}`}
-                    className="h-24 w-full object-cover"
-                  />
+                  {attachment.kind === "image" ? (
+                    <img
+                      src={attachment.dataUrl}
+                      alt={`Draft ${index + 1}`}
+                      className="h-24 w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-24 flex-col items-center justify-center gap-1 px-2 text-center">
+                      <FileText className="h-6 w-6 text-slate-500" />
+                      <span className="w-full truncate text-xs text-slate-600">
+                        {attachment.name}
+                      </span>
+                    </div>
+                  )}
                   <button
                     type="button"
-                    onClick={() => removeDraftImage(index)}
+                    onClick={() => removeDraftAttachment(index)}
                     className="absolute right-1 top-1 rounded-full bg-white/95 p-1 shadow"
                   >
                     <X className="h-3 w-3" />
@@ -1307,13 +1381,13 @@ export default function ServiceConversationDetail({
               className="flex-1 min-w-0"
             />
             <input
-              ref={imageInputRef}
+              ref={attachmentInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
+              accept={ACCEPTED_ATTACHMENT_TYPES}
               multiple
               className="hidden"
               onChange={(event) => {
-                void addDraftImages(event.target.files);
+                void addDraftAttachments(event.target.files);
                 event.currentTarget.value = "";
               }}
             />
@@ -1321,8 +1395,8 @@ export default function ServiceConversationDetail({
               type="button"
               variant="outline"
               size="icon"
-              onClick={() => imageInputRef.current?.click()}
-              disabled={sending || draftImages.length >= 5}
+              onClick={() => attachmentInputRef.current?.click()}
+              disabled={sending || draftAttachments.length >= 5}
               className="shrink-0"
             >
               <Paperclip className="h-4 w-4" />
