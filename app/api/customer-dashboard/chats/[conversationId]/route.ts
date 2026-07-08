@@ -17,8 +17,18 @@ import {
 import { getSignedUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
 import { syncTradeSafeAllocationStates } from "@/src/lib/tradesafe-sync";
 
+type MessageAttachment = {
+  url: string;
+  name: string;
+  mimeType: string;
+  kind: "image" | "document";
+};
+
 async function signMessageImages(
-  messages: Array<{ image_urls?: string[] | null }>,
+  messages: Array<{
+    image_urls?: string[] | null;
+    attachments?: MessageAttachment[] | null;
+  }>,
 ) {
   return Promise.all(
     messages.map(async (message) => {
@@ -42,9 +52,28 @@ async function signMessageImages(
         }),
       );
 
+      const attachments = Array.isArray(message.attachments)
+        ? message.attachments
+        : [];
+
+      const signedAttachments = await Promise.all(
+        attachments.map(async (attachment) => {
+          try {
+            const signedUrl = await getSignedUrlForBucketFile({
+              bucket: STORAGE_BUCKETS.listingImages,
+              filePathOrUrl: attachment.url,
+            });
+            return { ...attachment, url: signedUrl || attachment.url };
+          } catch {
+            return attachment;
+          }
+        }),
+      );
+
       return {
         ...message,
         image_urls: signedUrls.filter(Boolean),
+        attachments: signedAttachments,
       };
     }),
   );
@@ -100,7 +129,9 @@ export async function GET(
       where: eq(service_messages.conversation_id, conversation.id),
       orderBy: [asc(service_messages.created_at)],
     });
-    const signedMessages = await signMessageImages(messages);
+    const signedMessages = await signMessageImages(
+      messages as unknown as Parameters<typeof signMessageImages>[0],
+    );
 
     const submissionRows = await db.query.service_form_submissions.findMany({
       where: eq(service_form_submissions.conversation_id, conversation.id),
