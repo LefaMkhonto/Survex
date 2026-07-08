@@ -11,8 +11,18 @@ import { and, asc, eq } from "drizzle-orm";
 import { sendServiceMessage } from "@/actions/send-service-message";
 import { getSignedUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
 
+type MessageAttachment = {
+  url: string;
+  name: string;
+  mimeType: string;
+  kind: "image" | "document";
+};
+
 async function signMessageImages(
-  messages: Array<{ image_urls?: string[] | null }>,
+  messages: Array<{
+    image_urls?: string[] | null;
+    attachments?: MessageAttachment[] | null;
+  }>,
 ) {
   return Promise.all(
     messages.map(async (message) => {
@@ -36,9 +46,28 @@ async function signMessageImages(
         }),
       );
 
+      const attachments = Array.isArray(message.attachments)
+        ? message.attachments
+        : [];
+
+      const signedAttachments = await Promise.all(
+        attachments.map(async (attachment) => {
+          try {
+            const signedUrl = await getSignedUrlForBucketFile({
+              bucket: STORAGE_BUCKETS.listingImages,
+              filePathOrUrl: attachment.url,
+            });
+            return { ...attachment, url: signedUrl || attachment.url };
+          } catch {
+            return attachment;
+          }
+        }),
+      );
+
       return {
         ...message,
         image_urls: signedUrls.filter(Boolean),
+        attachments: signedAttachments,
       };
     }),
   );
@@ -111,7 +140,9 @@ export async function GET(request: NextRequest) {
       orderBy: [asc(service_messages.created_at)],
     });
 
-    const signedMessages = await signMessageImages(messages);
+    const signedMessages = await signMessageImages(
+      messages as unknown as Parameters<typeof signMessageImages>[0],
+    );
 
     return NextResponse.json({ messages: signedMessages });
   } catch (error) {
@@ -129,7 +160,7 @@ export async function POST(request: NextRequest) {
     const result = await sendServiceMessage({
       conversationId: body.conversationId,
       body: body.body,
-      imageDataUrls: body.imageDataUrls,
+      attachments: body.attachments,
     });
 
     if (result.error) {

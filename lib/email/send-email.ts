@@ -19,6 +19,7 @@ import {
 } from "@/src/db/schema";
 import { asc, eq, inArray } from "drizzle-orm";
 import { getResend, FROM } from "./resend";
+import { buildAttachmentSummary, type AttachmentSummaryItem } from "./attachment-summary";
 
 import WelcomeSurvexEmail from "./templates/welcome";
 import ServiceMessageEmail from "./templates/service-message";
@@ -166,6 +167,7 @@ export async function sendServiceMessageNotification(params: {
   senderProfileId: string;
   senderRole: "CUSTOMER" | "BUSINESS";
   messageBody: string;
+  attachments?: AttachmentSummaryItem[];
 }) {
   try {
     const conversation = await db.query.service_conversations.findFirst({
@@ -196,12 +198,15 @@ export async function sendServiceMessageNotification(params: {
 
     if (!recipientEmail) return;
 
+    const attachmentSummary = buildAttachmentSummary(params.attachments ?? []);
+
     const html = await render(
       ServiceMessageEmail({
         senderName,
         messageBody: params.messageBody,
         conversationId: params.conversationId,
         role: recipientRole,
+        attachmentSummary,
       }),
     );
     await sendHtml(

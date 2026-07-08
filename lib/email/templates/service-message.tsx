@@ -15,6 +15,7 @@ interface ServiceMessageEmailProps {
   conversationId: string;
   role: "buyer" | "seller";
   listingTitle?: string;
+  attachmentSummary?: string | null;
 }
 
 export default function ServiceMessageEmail({
@@ -23,6 +24,7 @@ export default function ServiceMessageEmail({
   conversationId,
   role,
   listingTitle,
+  attachmentSummary,
 }: ServiceMessageEmailProps) {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
   const chatUrl =
@@ -30,7 +32,10 @@ export default function ServiceMessageEmail({
       ? `${baseUrl}/dashboard/chats/${conversationId}`
       : `${baseUrl}/customer-dashboard/chats/${conversationId}`;
 
-  const preview = messageBody.slice(0, 90);
+  const hasBody = messageBody.trim().length > 0;
+  const preview = hasBody
+    ? messageBody.slice(0, 90)
+    : attachmentSummary || "New message";
 
   return (
     <EmailLayout preview={`${senderName}: ${preview}`} accent="primary">
@@ -40,13 +45,18 @@ export default function ServiceMessageEmail({
       <Text style={paragraph}>
         <strong>{senderName}</strong> sent you a message:
       </Text>
-      <div style={quote}>
-        <Text style={quoteText}>
-          {messageBody.length > 300
-            ? `${messageBody.slice(0, 300)}…`
-            : messageBody}
-        </Text>
-      </div>
+      {attachmentSummary && (
+        <Text style={paragraph}>{attachmentSummary}</Text>
+      )}
+      {hasBody && (
+        <div style={quote}>
+          <Text style={quoteText}>
+            {messageBody.length > 300
+              ? `${messageBody.slice(0, 300)}…`
+              : messageBody}
+          </Text>
+        </div>
+      )}
       <Text style={paragraph}>
         Reply through your dashboard to keep the conversation on-platform.
       </Text>

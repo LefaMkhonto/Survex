@@ -22,6 +22,39 @@ const IMAGE_MIME_EXTENSION_MAP: Record<string, string> = {
   "image/svg+xml": "svg",
 };
 
+const DOCUMENT_MIME_EXTENSION_MAP: Record<string, string> = {
+  "application/pdf": "pdf",
+  "application/msword": "doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+    "docx",
+  "application/vnd.ms-excel": "xls",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "text/plain": "txt",
+  "text/csv": "csv",
+};
+
+const ATTACHMENT_IMAGE_MIME_EXTENSION_MAP: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+export const ATTACHMENT_MIME_EXTENSION_MAP: Record<string, string> = {
+  ...ATTACHMENT_IMAGE_MIME_EXTENSION_MAP,
+  ...DOCUMENT_MIME_EXTENSION_MAP,
+};
+
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+export type AttachmentKind = "image" | "document";
+
+export const classifyAttachmentMime = (mimeType: string): AttachmentKind =>
+  mimeType.startsWith("image/") ? "image" : "document";
+
+export const isAllowedAttachmentMime = (mimeType: string): boolean =>
+  mimeType in ATTACHMENT_MIME_EXTENSION_MAP;
+
 const parseDataUrl = (dataUrl: string) => {
   const matches = dataUrl.match(
     /^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/,
@@ -126,6 +159,74 @@ export const uploadPublicImageFromDataUrl = async ({
   return {
     path: filePath,
     publicUrl: imageUrlData.publicUrl,
+  };
+};
+
+const parseAttachmentDataUrl = (dataUrl: string) => {
+  const matches = dataUrl.match(/^data:([a-zA-Z0-9.+/-]+);base64,([\s\S]+)$/);
+
+  if (!matches) {
+    throw new Error("Invalid attachment format");
+  }
+
+  const [, mimeType, base64Data] = matches;
+
+  if (!isAllowedAttachmentMime(mimeType)) {
+    throw new Error(`Unsupported attachment type: ${mimeType}`);
+  }
+
+  return {
+    mimeType,
+    base64Data,
+    extension: ATTACHMENT_MIME_EXTENSION_MAP[mimeType],
+  };
+};
+
+export const uploadPublicFileFromDataUrl = async ({
+  supabase,
+  bucket,
+  folder,
+  filePrefix,
+  dataUrl,
+}: {
+  supabase: SupabaseClient;
+  bucket: string;
+  folder: string;
+  filePrefix: string;
+  dataUrl: string;
+}) => {
+  const { mimeType, base64Data, extension } = parseAttachmentDataUrl(dataUrl);
+  const fileBuffer = Buffer.from(base64Data, "base64");
+
+  if (fileBuffer.byteLength > MAX_ATTACHMENT_BYTES) {
+    throw new Error("Attachment exceeds the 10MB size limit");
+  }
+
+  const filePath = buildPublicObjectPath(folder, filePrefix, extension);
+
+  const { error: uploadError } = await supabase.storage
+    .from(bucket)
+    .upload(filePath, fileBuffer, {
+      contentType: mimeType,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new Error(`Upload failed: ${uploadError.message}`);
+  }
+
+  const { data: fileUrlData } = supabase.storage
+    .from(bucket)
+    .getPublicUrl(filePath);
+
+  if (!fileUrlData?.publicUrl) {
+    throw new Error("Failed to generate public URL");
+  }
+
+  return {
+    path: filePath,
+    publicUrl: fileUrlData.publicUrl,
+    mimeType,
   };
 };
 

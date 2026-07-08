@@ -7,24 +7,28 @@ import {
   service_conversations,
   service_messages,
 } from "@/src/db/schema";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { sendServiceMessageSchema } from "@/validation/service-chat";
 import {
+  classifyAttachmentMime,
   STORAGE_BUCKETS,
-  uploadPublicImageFromDataUrl,
+  uploadPublicFileFromDataUrl,
 } from "@/src/lib/storage";
 import { sendServiceMessageNotification } from "@/lib/email/send-email";
 
 export const sendServiceMessage = async (values: {
   conversationId: string;
   body?: string;
-  imageDataUrls?: string[];
+  attachments?: { dataUrl: string; name: string }[];
 }): Promise<{ success?: string; error?: string }> => {
   const validatedFields = sendServiceMessageSchema.safeParse(values);
 
   if (!validatedFields.success) {
-    return { error: "Invalid message payload" };
+    return {
+      error:
+        validatedFields.error.issues[0]?.message ?? "Invalid message payload",
+    };
   }
 
   try {
@@ -54,17 +58,31 @@ export const sendServiceMessage = async (values: {
       return { error: "Forbidden" };
     }
 
-    const imageUrls: string[] = [];
-    for (const imageDataUrl of validatedFields.data.imageDataUrls || []) {
-      const { publicUrl } = await uploadPublicImageFromDataUrl({
+    const attachments: Array<{
+      url: string;
+      name: string;
+      mimeType: string;
+      kind: "image" | "document";
+    }> = [];
+
+    for (const attachment of validatedFields.data.attachments) {
+      const mimeMatch = attachment.dataUrl.match(/^data:([^;]+);base64,/);
+      const provisionalKind = classifyAttachmentMime(mimeMatch?.[1] ?? "");
+
+      const { publicUrl, mimeType } = await uploadPublicFileFromDataUrl({
         supabase,
         bucket: STORAGE_BUCKETS.listingImages,
-        folder: "chat-images",
+        folder: provisionalKind === "image" ? "chat-images" : "chat-documents",
         filePrefix: conversation.id,
-        dataUrl: imageDataUrl,
+        dataUrl: attachment.dataUrl,
       });
 
-      imageUrls.push(publicUrl);
+      attachments.push({
+        url: publicUrl,
+        name: attachment.name,
+        mimeType,
+        kind: classifyAttachmentMime(mimeType),
+      });
     }
 
     await db.insert(service_messages).values({
@@ -72,7 +90,7 @@ export const sendServiceMessage = async (values: {
       sender_profile_id: authData.user.id,
       sender_role: isBusiness ? "BUSINESS" : "CUSTOMER",
       body: validatedFields.data.body || "",
-      image_urls: imageUrls,
+      attachments,
       created_at: new Date().toISOString(),
     });
 
@@ -81,6 +99,10 @@ export const sendServiceMessage = async (values: {
       senderProfileId: authData.user.id,
       senderRole: isBusiness ? "BUSINESS" : "CUSTOMER",
       messageBody: validatedFields.data.body || "",
+      attachments: attachments.map((attachment) => ({
+        name: attachment.name,
+        kind: attachment.kind,
+      })),
     }).catch(() => null);
 
     await db
