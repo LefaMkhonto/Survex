@@ -284,8 +284,18 @@ export default function ServiceConversationDetail({
     const remainingSlots = Math.max(0, 5 - draftAttachments.length);
     const selectedFiles = Array.from(files).slice(0, remainingSlots);
 
+    const maxBytes = 10 * 1024 * 1024;
+    const oversizedFiles = selectedFiles.filter((file) => file.size > maxBytes);
+    const filesToRead = selectedFiles.filter((file) => file.size <= maxBytes);
+
+    if (oversizedFiles.length > 0) {
+      setError(
+        `${oversizedFiles.map((file) => file.name).join(", ")} exceeds the 10MB limit and was skipped.`,
+      );
+    }
+
     const newAttachments = await Promise.all(
-      selectedFiles.map(
+      filesToRead.map(
         (file) =>
           new Promise<DraftAttachment>((resolve, reject) => {
             const reader = new FileReader();
@@ -1241,7 +1251,7 @@ export default function ServiceConversationDetail({
             const legacyImageUrls = message.image_urls || [];
             const attachments = message.attachments || [];
             const imageAttachments = [
-              ...legacyImageUrls.map((url) => ({ url, name: "Image" })),
+              ...legacyImageUrls.map((url) => ({ url, name: "Image", kind: "image" as const })),
               ...attachments.filter((attachment) => attachment.kind === "image"),
             ];
             const documentAttachments = attachments.filter(

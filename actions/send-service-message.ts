@@ -25,7 +25,10 @@ export const sendServiceMessage = async (values: {
   const validatedFields = sendServiceMessageSchema.safeParse(values);
 
   if (!validatedFields.success) {
-    return { error: "Invalid message payload" };
+    return {
+      error:
+        validatedFields.error.issues[0]?.message ?? "Invalid message payload",
+    };
   }
 
   try {
