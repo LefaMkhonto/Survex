@@ -45,12 +45,40 @@ type CalendarEvent = {
   listingTitle: string;
 };
 
+type ProductOrderRow = {
+  id: string;
+  status: string;
+  businessName: string;
+  total_amount: string | number | null;
+  createdAt: string;
+};
+
 const STATUS_BADGE: Record<string, string> = {
   pending: "bg-amber-50 text-amber-700",
   accepted: "bg-emerald-50 text-emerald-700",
   rejected: "bg-red-50 text-red-700",
   in_progress: "bg-blue-50 text-blue-700",
   completed: "bg-slate-100 text-slate-600",
+};
+
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  payment_pending: "Payment Pending",
+  funds_received: "Funds Secured",
+  in_transit: "In Transit",
+  pending_confirmation: "Awaiting Confirmation",
+  funds_released: "Funds Released",
+  cancelled: "Cancelled",
+  disputed: "Disputed",
+};
+
+const ORDER_STATUS_COLOR: Record<string, string> = {
+  payment_pending: "bg-slate-100 text-slate-700",
+  funds_received: "bg-blue-50 text-blue-700",
+  in_transit: "bg-amber-50 text-amber-700",
+  pending_confirmation: "bg-violet-50 text-violet-700",
+  funds_released: "bg-emerald-50 text-emerald-700",
+  cancelled: "bg-red-50 text-red-700",
+  disputed: "bg-rose-50 text-rose-700",
 };
 
 export default async function CustomerDashboardPage() {
@@ -80,12 +108,13 @@ export default async function CustomerDashboardPage() {
     throw new Error("Failed to fetch customer dashboard data");
   }
 
-  const { conversations, quoteRows, cartItems, cartListings } =
+  const { conversations, quoteRows, cartItems, cartListings, productOrders } =
     (await dashResp.json()) as {
       conversations: ConversationRow[];
       quoteRows: QuoteRow[];
       cartItems: CartItemRow[];
       cartListings: CartListingRow[];
+      productOrders: ProductOrderRow[];
     };
 
   let milestoneEvents: MilestoneEvent[] = [];
@@ -112,6 +141,10 @@ export default async function CustomerDashboardPage() {
 
   const activeQuotes = quoteRows.filter(
     (q) => q.status !== "rejected" && q.status !== "completed",
+  );
+
+  const activeOrders = productOrders.filter(
+    (o) => o.status !== "funds_released" && o.status !== "cancelled",
   );
 
   const recentConvos = conversations.slice(0, 4);
@@ -152,6 +185,55 @@ export default async function CustomerDashboardPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
         <div className="space-y-6">
+          {/* ── Active Orders ── */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-slate-900">Active Orders</h2>
+              <Link href="/customer-dashboard/orders" className="text-xs text-primary hover:underline">
+                See all →
+              </Link>
+            </div>
+
+            {activeOrders.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-6 flex flex-col gap-2">
+                <p className="text-sm text-slate-500">No active orders yet.</p>
+                <Link href="/browse" className="text-sm text-primary hover:underline">
+                  Browse products →
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {activeOrders.map((order) => (
+                  <Link
+                    key={order.id}
+                    href={`/customer-dashboard/orders/${order.id}`}
+                    className="flex items-center justify-between bg-white rounded-xl border border-slate-200 p-4 hover:border-slate-300 hover:shadow-sm transition-all"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-900 truncate text-sm">
+                        Order {order.id.slice(0, 8)}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {order.businessName} ·{" "}
+                        {new Date(order.createdAt).toLocaleDateString("en-ZA")}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0 ml-4">
+                      <span
+                        className={`text-xs font-medium px-2 py-1 rounded-full ${ORDER_STATUS_COLOR[order.status] ?? "bg-slate-100 text-slate-600"}`}
+                      >
+                        {ORDER_STATUS_LABELS[order.status] ?? order.status}
+                      </span>
+                      <span className="text-sm font-semibold text-slate-900">
+                        R{Number(order.total_amount ?? 0).toFixed(2)}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
           {/* ── Active Quotes / Service Orders ── */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">

@@ -124,6 +124,7 @@ export async function GET() {
       status: o.status,
       businessId: o.business_id,
       businessName: o.business_id ? (orderBizMap.get(o.business_id) ?? "Unknown business") : "Unknown business",
+      total_amount: o.total_amount,
       createdAt: o.createdAt,
       updatedAt: o.updated_at,
     }));
