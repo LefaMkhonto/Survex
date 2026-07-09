@@ -2,6 +2,7 @@ import {
   AbsoluteFill,
   Audio,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
@@ -13,9 +14,9 @@ import { AmbientBackground } from "../components/AmbientBackground";
 import { CameraPush } from "../components/CameraPush";
 import { fontFamily } from "../font";
 
-const DURATION = 170;
-const EXIT_START = 135;
-const EXIT_END = 150;
+const DURATION = 250;
+const EXIT_START = 210;
+const EXIT_END = 225;
 
 // Bubble: 20px text, padding 16px 22px, max-width 560px
 const Bubble: React.FC<{ text: string; isRight: boolean; start: number }> = ({ text, isRight, start }) => {
@@ -139,6 +140,7 @@ export const Scene5Chat: React.FC = () => {
   const exitOpacity = interpolate(frame, [EXIT_START, EXIT_END], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const exitY = interpolate(frame, [EXIT_START, EXIT_END], [0, 30], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
+
   // Typing dots visible between bubble 1 (30) and bubble 2 (48)
   const showTyping = frame >= 38 && frame < 48;
 
@@ -151,7 +153,7 @@ export const Scene5Chat: React.FC = () => {
           gap: 28,
           opacity: exitOpacity, translate: `0 ${exitY}px`,
         }}>
-          <Audio src={staticFile("audio/scene5.mp3")} />
+          <Sequence from={20}><Audio src={staticFile("audio/scene5.mp3")} /></Sequence>
 
           {/* Chat window — 860px wide, navyMid bg, 20px border-radius */}
           <div style={{

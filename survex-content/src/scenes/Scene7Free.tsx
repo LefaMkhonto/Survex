@@ -2,6 +2,7 @@ import {
   AbsoluteFill,
   Audio,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
@@ -13,9 +14,9 @@ import { AmbientBackground } from "../components/AmbientBackground";
 import { CameraPush } from "../components/CameraPush";
 import { fontFamily } from "../font";
 
-const DURATION = 160;
-const EXIT_START = 120;
-const EXIT_END = 135;
+const DURATION = 195;
+const EXIT_START = 150;
+const EXIT_END = 165;
 
 // 100px 800 white, biggest overshoot (SPRING_IMPACT: 150/9)
 const Word: React.FC<{ word: string; start: number }> = ({ word, start }) => {
@@ -63,6 +64,7 @@ export const Scene7Free: React.FC = () => {
   const exitOpacity = interpolate(frame, [EXIT_START, EXIT_END], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const exitY = interpolate(frame, [EXIT_START, EXIT_END], [0, -20], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
+
   return (
     <AbsoluteFill>
       <AmbientBackground variant="dark" glowOrigin="center" />
@@ -73,7 +75,7 @@ export const Scene7Free: React.FC = () => {
           padding: "0 140px",
           opacity: exitOpacity, translate: `0 ${exitY}px`,
         }}>
-          <Audio src={staticFile("audio/scene7.mp3")} />
+          <Sequence from={20}><Audio src={staticFile("audio/scene7.mp3")} /></Sequence>
 
           {/* "Completely free." — centered, local 10, stagger 12f */}
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", marginBottom: 56 }}>

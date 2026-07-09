@@ -4,6 +4,7 @@ import {
   Easing,
   Img,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
@@ -14,7 +15,7 @@ import { AmbientBackground } from "../components/AmbientBackground";
 import { CameraPush } from "../components/CameraPush";
 import { fontFamily } from "../font";
 
-const DURATION = 105;
+const DURATION = 160;
 
 export const Scene8CTA: React.FC = () => {
   const frame = useCurrentFrame();
@@ -44,6 +45,7 @@ export const Scene8CTA: React.FC = () => {
     easing: Easing.out(Easing.quad),
   });
 
+
   return (
     <AbsoluteFill>
       {/* LIGHT background — offWhite + large blue blobs */}
@@ -51,7 +53,7 @@ export const Scene8CTA: React.FC = () => {
 
       <CameraPush durationInFrames={DURATION}>
         <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", flexDirection: "column", gap: 28 }}>
-          <Audio src={staticFile("audio/scene8.mp3")} />
+          <Sequence from={25}><Audio src={staticFile("audio/scene8.mp3")} /></Sequence>
 
           {/* Logo — 240px tall, NO white filter (light bg, black text is legible) */}
           <div style={{

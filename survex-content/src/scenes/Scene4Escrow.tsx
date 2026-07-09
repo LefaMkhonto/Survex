@@ -3,6 +3,7 @@ import {
   Audio,
   Easing,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
@@ -14,9 +15,9 @@ import { AmbientBackground } from "../components/AmbientBackground";
 import { CameraPush } from "../components/CameraPush";
 import { fontFamily } from "../font";
 
-const DURATION = 215;
-const EXIT_START = 180;
-const EXIT_END = 195;
+const DURATION = 340;
+const EXIT_START = 300;
+const EXIT_END = 315;
 
 // f592 global = local 592-495 = 97
 // "Funds Released" pill + oval must NOT exist before local frame 97
@@ -135,6 +136,7 @@ export const Scene4Escrow: React.FC = () => {
   const exitOpacity = interpolate(frame, [EXIT_START, EXIT_END], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const exitScale = interpolate(frame, [EXIT_START, EXIT_END], [1, 0.95], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
+
   return (
     <AbsoluteFill>
       <AmbientBackground variant="light" />
@@ -143,7 +145,7 @@ export const Scene4Escrow: React.FC = () => {
           justifyContent: "center", alignItems: "center", flexDirection: "column", gap: 48,
           opacity: exitOpacity, scale: String(exitScale),
         }}>
-          <Audio src={staticFile("audio/scene4.mp3")} />
+          <Sequence from={20}><Audio src={staticFile("audio/scene4.mp3")} /></Sequence>
 
           {/* "Your money is safe." — 84px, f505=local10, stagger 10f */}
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center" }}>

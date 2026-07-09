@@ -2,6 +2,7 @@ import {
   AbsoluteFill,
   Audio,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
@@ -13,9 +14,9 @@ import { AmbientBackground } from "../components/AmbientBackground";
 import { CameraPush } from "../components/CameraPush";
 import { fontFamily } from "../font";
 
-const DURATION = 200;
-const EXIT_START = 165;
-const EXIT_END = 180;
+const DURATION = 285;
+const EXIT_START = 245;
+const EXIT_END = 260;
 
 const springEl = (frame: number, fps: number, startFrame: number, cfg: { stiffness?: number; damping?: number; mass?: number } = SPRING_DEFAULT) =>
   spring({ frame: Math.max(0, frame - startFrame), fps, config: cfg });
@@ -90,13 +91,14 @@ export const Scene2Listings: React.FC = () => {
   const exitOpacity = interpolate(frame, [EXIT_START, EXIT_END], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const exitXLeft = interpolate(frame, [EXIT_START, EXIT_END], [0, -50], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
+
   return (
     <AbsoluteFill>
       <AmbientBackground variant="light" />
       <CameraPush durationInFrames={DURATION}>
         {/* justifyContent: center pulls both columns toward the middle */}
         <AbsoluteFill style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", padding: "0 60px", gap: 32 }}>
-          <Audio src={staticFile("audio/scene2.mp3")} />
+          <Sequence from={25}><Audio src={staticFile("audio/scene2.mp3")} /></Sequence>
 
           {/* Left text column */}
           <div style={{

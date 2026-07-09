@@ -14,9 +14,9 @@ import { AmbientBackground } from "../components/AmbientBackground";
 import { CameraPush } from "../components/CameraPush";
 import { fontFamily } from "../font";
 
-const DURATION = 175;
-const EXIT_START = 130;
-const EXIT_END = 148;
+const DURATION = 295;
+const EXIT_START = 250;
+const EXIT_END = 265;
 
 // Headline word — punches up from below
 const Word: React.FC<{ word: string; startFrame: number }> = ({ word, startFrame }) => {
@@ -166,6 +166,7 @@ export const Scene1Hook: React.FC = () => {
   const subtitleOp = interpolate(frame, [72, 86], [0, 1], {
     extrapolateLeft: "clamp", extrapolateRight: "clamp",
   });
+
 
   return (
     <AbsoluteFill>

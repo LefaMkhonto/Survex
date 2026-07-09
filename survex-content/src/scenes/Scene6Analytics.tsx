@@ -3,6 +3,7 @@ import {
   Audio,
   Easing,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
@@ -13,9 +14,9 @@ import { AmbientBackground } from "../components/AmbientBackground";
 import { CameraPush } from "../components/CameraPush";
 import { fontFamily } from "../font";
 
-const DURATION = 200;
-const EXIT_START = 165;
-const EXIT_END = 180;
+const DURATION = 280;
+const EXIT_START = 240;
+const EXIT_END = 255;
 
 // Metric card — 340px × 180px, 28px padding, 16px border-radius
 const MetricCard: React.FC<{
@@ -101,12 +102,13 @@ export const Scene6Analytics: React.FC = () => {
   });
   const exitOpacityText = interpolate(frame, [EXIT_START, EXIT_END], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
+
   return (
     <AbsoluteFill>
       <AmbientBackground variant="light" />
       <CameraPush durationInFrames={DURATION}>
         <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", flexDirection: "column", gap: 40, padding: "0 80px" }}>
-          <Audio src={staticFile("audio/scene6.mp3")} />
+          <Sequence from={20}><Audio src={staticFile("audio/scene6.mp3")} /></Sequence>
 
           {/* Three metric cards — f850/863/876 = local 10/23/36, 24px gap */}
           <div style={{ display: "flex", flexDirection: "row", gap: 24 }}>

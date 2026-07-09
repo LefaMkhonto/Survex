@@ -2,6 +2,7 @@ import {
   AbsoluteFill,
   Audio,
   interpolate,
+  Sequence,
   spring,
   staticFile,
   useCurrentFrame,
@@ -17,9 +18,9 @@ import { AmbientBackground } from "../components/AmbientBackground";
 import { CameraPush } from "../components/CameraPush";
 import { fontFamily } from "../font";
 
-const DURATION = 185;
-const EXIT_START = 150;
-const EXIT_END = 165;
+const DURATION = 280;
+const EXIT_START = 240;
+const EXIT_END = 255;
 
 // mirror=true  → icon on RIGHT (Services column faces divider)
 // mirror=false → icon on LEFT  (Products column faces divider)
@@ -116,12 +117,13 @@ export const Scene3QuotesOrders: React.FC = () => {
   const exitXL = interpolate(frame, [EXIT_START, EXIT_END], [0, -60], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const exitXR = interpolate(frame, [EXIT_START, EXIT_END], [0, 60], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
 
+
   return (
     <AbsoluteFill>
       <AmbientBackground variant="dark" glowOrigin="left-right" />
       <CameraPush durationInFrames={DURATION}>
         <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", flexDirection: "column", padding: "0 60px" }}>
-          <Audio src={staticFile("audio/scene3.mp3")} />
+          <Sequence from={20}><Audio src={staticFile("audio/scene3.mp3")} /></Sequence>
 
           <div style={{ display: "flex", flexDirection: "row", width: "100%", alignItems: "flex-start", marginBottom: 44 }}>
 
