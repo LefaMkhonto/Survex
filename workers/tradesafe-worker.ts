@@ -195,17 +195,20 @@ async function workerLoop(deps: WorkerDeps) {
         batchSize: BATCH_SIZE,
       });
 
-      if (jobs.length === 0) {
-        await sleep(SLEEP_MS);
-        continue;
+      if (jobs.length > 0) {
+        console.log(`[Worker] Processing ${jobs.length} jobs`);
+
+        for (const job of jobs) {
+          await processJob(deps, job);
+        }
       }
 
-      console.log(`[Worker] Processing ${jobs.length} jobs`);
-
-      for (const job of jobs) {
-        await processJob(deps, job);
-      }
-
+      // Runs every tick regardless of whether any reconciliation job was
+      // due — this is the only trigger for the 3-strike arbitration freeze,
+      // the 48h stale-arbitration admin alert, and the AWAITING_SELLER_CANCEL
+      // 24h auto-cancel, none of which have a separately-scheduled job as a
+      // backup. Previously this was skipped whenever claimDueJobs() returned
+      // zero jobs, which is the normal quiet-system state.
       await processEscrowTimeouts(deps);
     } catch (error) {
       console.error("[Worker] Loop error:", error);
