@@ -165,6 +165,11 @@ function isDisputeState(state: string) {
   );
 }
 
+function isEscalatedToArbitration(allocation: AllocationCardModel) {
+  const metadata = allocation.metadata || {};
+  return metadata.arbitrationRequired === true;
+}
+
 function getCountdownWindow(
   allocation: AllocationCardModel,
 ): CountdownWindow | null {
@@ -185,6 +190,14 @@ function getCountdownWindow(
   }
 
   if (isDisputeState(allocation.state)) {
+    if (isEscalatedToArbitration(allocation)) {
+      // Already escalated to Survex arbitration — funds are frozen and the
+      // TradeSafe 24h auto-cancel no longer applies (see escalateToArbitration
+      // in src/lib/escrow-transactions.ts). Showing a "seller response
+      // window" countdown here would be misleading.
+      return null;
+    }
+
     const metadata = allocation.metadata || {};
     const startedAt =
       typeof metadata.disputeWindowStartedAt === "string"
@@ -521,6 +534,7 @@ function AllocationCard({
   const isReviewPending = allocation.state === "PENDING_CONFIRMATION";
   const isCreated = allocation.state === "CREATED";
   const isDisputed = isDisputeState(allocation.state);
+  const isEscalated = isEscalatedToArbitration(allocation);
   const deadlinePassed = Boolean(countdown?.expired);
   const showBuyerReviewActions = role === "CUSTOMER" && isReviewPending;
   const showBuyerStartTransaction =
@@ -530,9 +544,10 @@ function AllocationCard({
     isInitiated &&
     canCancelAllocation({ state: allocation.state, role: "CUSTOMER" });
   const showSellerDisputeResponse =
-    role === "BUSINESS" && isDisputed && !deadlinePassed;
-  // Either party can escalate an active dispute straight to Survex arbitration.
-  const showEscalateArbitration = isDisputed && !deadlinePassed;
+    role === "BUSINESS" && isDisputed && !deadlinePassed && !isEscalated;
+  // Either party can escalate an active dispute straight to Survex arbitration
+  // — but only once; ServiceArbitrationPanel takes over after that.
+  const showEscalateArbitration = isDisputed && !deadlinePassed && !isEscalated;
   const showBusinessStart =
     role === "BUSINESS" &&
     ((allocationIndex === 0 && isCreated) ||
@@ -551,11 +566,13 @@ function AllocationCard({
         ? formatDate(allocation.released_at)
         : allocation.state === "CANCELED" || allocation.state === "REFUNDED"
           ? formatDate(allocation.cancelled_at)
-          : allocation.state === "DISPUTED" || isDisputed
-            ? "Waiting for seller response"
-            : allocation.state === "PENDING_CONFIRMATION"
-              ? "Waiting for buyer confirmation"
-              : allocation.state;
+          : isEscalated
+            ? "Escalated to Survex arbitration"
+            : allocation.state === "DISPUTED" || isDisputed
+              ? "Waiting for seller response"
+              : allocation.state === "PENDING_CONFIRMATION"
+                ? "Waiting for buyer confirmation"
+                : allocation.state;
 
   return (
     <Card className="border-border/70 bg-background shadow-sm" size="sm">

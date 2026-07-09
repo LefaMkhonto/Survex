@@ -699,6 +699,24 @@ async function processEscrowRow(
           state: TRADE_SAFE_ALLOCATION_STATES.DISPUTED,
           lastSyncedAt: now.toISOString(),
         });
+
+        // Mirror the metadata flag that the manual "Escalate to Survex
+        // Arbitration" button sets (escalateToArbitration in
+        // src/lib/escrow-transactions.ts), so the UI can detect escalation
+        // even though the TradeSafe-mirrored allocation state stays DISPUTED
+        // here — no real TradeSafe mutation happens on this automatic path.
+        await deps.db
+          .update(deps.serviceMilestoneAllocations)
+          .set({
+            metadata: {
+              ...(localAllocation.metadata || {}),
+              arbitrationRequired: true,
+              arbitrationEscalatedAt: now.toISOString(),
+              arbitrationEscalatedBy: "system",
+            },
+            updated_at: now.toISOString(),
+          })
+          .where(eq(deps.serviceMilestoneAllocations.id, localAllocation.id));
       }
 
       await deps.db.insert(deps.tradesafeEventLogs).values({
