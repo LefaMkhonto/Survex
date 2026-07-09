@@ -30,6 +30,7 @@ import QuoteResponseEmail from "./templates/quote-response";
 import MilestoneDeliveryStartedEmail from "./templates/milestone-delivery-started";
 import MilestoneDeliveryCompletedEmail from "./templates/milestone-delivery-completed";
 import MilestoneFundsReleasedEmail from "./templates/milestone-funds-released";
+import MilestonePaymentReceivedEmail from "./templates/milestone-payment-received";
 import MilestoneDisputedEmail from "./templates/milestone-disputed";
 import MilestoneCancelledEmail from "./templates/milestone-cancelled";
 
@@ -549,6 +550,43 @@ export async function sendMilestoneDeliveryCompletedEmails(
 }
 
 /** Both parties notified when buyer accepts delivery and funds are released. */
+/** Both parties notified once TradeSafe confirms a milestone payment landed in escrow. */
+export async function sendMilestonePaymentReceivedEmails(allocationId: string) {
+  try {
+    const ctx = await getMilestoneCtx(allocationId);
+    if (!ctx) return;
+
+    const props = {
+      milestoneTitle: ctx.milestone.title,
+      milestoneAmount: ctx.milestone.amount,
+      conversationId: ctx.conversationId,
+      businessName: ctx.businessName,
+    };
+
+    await Promise.all([
+      ctx.buyerEmail
+        ? renderAndSend(
+            ctx.buyerEmail,
+            `Payment confirmed — "${ctx.milestone.title}"`,
+            MilestonePaymentReceivedEmail({ ...props, role: "buyer" }),
+          )
+        : null,
+      ctx.sellerEmail
+        ? renderAndSend(
+            ctx.sellerEmail,
+            `Payment received — "${ctx.milestone.title}"`,
+            MilestonePaymentReceivedEmail({ ...props, role: "seller" }),
+          )
+        : null,
+    ]);
+  } catch (err) {
+    console.error("[email] sendMilestonePaymentReceivedEmails failed:", {
+      allocationId,
+      err,
+    });
+  }
+}
+
 export async function sendMilestoneFundsReleasedEmails(allocationId: string) {
   try {
     const ctx = await getMilestoneCtx(allocationId);
