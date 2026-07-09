@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { db } from "@/src/db";
 import { businesses } from "@/src/db/schema";
 import { eq } from "drizzle-orm";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, BookOpen } from "lucide-react";
 
 const STATUS_LABELS: Record<string, string> = {
   payment_pending: "Payment Pending",
@@ -137,12 +137,21 @@ export default async function DashboardPage() {
     <>
       <div className="flex items-center justify-between mb-6 gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        {business ? (
-          <ShareStoreButton
-            businessId={business.id}
-            businessName={business.name ?? "Your store"}
-          />
-        ) : null}
+        <div className="flex items-center gap-3">
+          <Link
+            href="/guides"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline shrink-0"
+          >
+            <BookOpen className="w-4 h-4" />
+            Guides
+          </Link>
+          {business ? (
+            <ShareStoreButton
+              businessId={business.id}
+              businessName={business.name ?? "Your store"}
+            />
+          ) : null}
+        </div>
       </div>
 
       {/* ── Stat cards ── */}

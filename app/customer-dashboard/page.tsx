@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { ShoppingCart, MessageSquare, ReceiptText } from "lucide-react";
+import { ShoppingCart, MessageSquare, ReceiptText, BookOpen } from "lucide-react";
 import MilestoneCalendarWidget, {
   type MilestoneEvent,
 } from "@/components/dashboard/MilestoneCalendarWidget";
@@ -151,11 +151,20 @@ export default async function CustomerDashboardPage() {
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Your orders, quotes, and marketplace activity.
-        </p>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Your orders, quotes, and marketplace activity.
+          </p>
+        </div>
+        <Link
+          href="/guides"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline shrink-0"
+        >
+          <BookOpen className="w-4 h-4" />
+          Guides
+        </Link>
       </div>
 
       {/* ── Stat cards ── */}
