@@ -3,9 +3,14 @@ import { cookies } from "next/headers";
 import { getSellerProductOrders } from "@/actions/product-orders";
 import SendForDeliveryModal from "@/components/dashboard/SendForDeliveryModal";
 import ConfirmDeliveryButton from "@/components/dashboard/ConfirmDeliveryButton";
+import ShareStoreButton from "@/components/dashboard/ShareStoreButton";
 import MilestoneCalendarWidget, {
   type MilestoneEvent,
 } from "@/components/dashboard/MilestoneCalendarWidget";
+import { createClient } from "@/lib/supabase/server";
+import { db } from "@/src/db";
+import { businesses } from "@/src/db/schema";
+import { eq } from "drizzle-orm";
 
 const STATUS_LABELS: Record<string, string> = {
   payment_pending: "Payment Pending",
@@ -34,6 +39,16 @@ export default async function DashboardPage() {
     .map((c) => `${c.name}=${c.value}`)
     .join("; ");
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const business = user
+    ? await db.query.businesses.findFirst({
+        where: eq(businesses.profiles_id, user.id),
+      })
+    : null;
 
   const productOrdersResult = await getSellerProductOrders();
   const productOrders = productOrdersResult.orders ?? [];
@@ -83,7 +98,15 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold tracking-tight mb-6">Dashboard</h1>
+      <div className="flex items-center justify-between mb-6 gap-4">
+        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+        {business ? (
+          <ShareStoreButton
+            businessId={business.id}
+            businessName={business.name ?? "Your store"}
+          />
+        ) : null}
+      </div>
 
       {/* ── Stat cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
