@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { db } from "@/src/db";
 import { businesses } from "@/src/db/schema";
 import { eq } from "drizzle-orm";
+import { MessageSquare } from "lucide-react";
 
 const STATUS_LABELS: Record<string, string> = {
   payment_pending: "Payment Pending",
@@ -30,6 +31,22 @@ const STATUS_COLOR: Record<string, string> = {
   funds_released: "bg-emerald-50 text-emerald-700",
   cancelled: "bg-red-50 text-red-700",
   disputed: "bg-rose-50 text-rose-700",
+};
+
+type ConversationRow = {
+  id: string;
+  listingTitle: string;
+  customerName: string;
+  latest_message_at: string | null;
+};
+
+type QuoteRow = {
+  id: string;
+  conversation_id: string;
+  listingTitle: string;
+  customerName: string;
+  status: string;
+  total: string | number;
 };
 
 export default async function DashboardPage() {
@@ -81,8 +98,8 @@ export default async function DashboardPage() {
     // non-fatal
   }
 
-  // Conversation count
-  let chatCount = 0;
+  // Chats + quotes
+  let chatRows: ConversationRow[] = [];
   try {
     const chatsResp = await fetch(`${baseUrl}/api/dashboard/chats`, {
       headers: { Cookie: cookieHeader },
@@ -90,11 +107,31 @@ export default async function DashboardPage() {
     });
     if (chatsResp.ok) {
       const { rows } = await chatsResp.json();
-      chatCount = (rows as unknown[])?.length ?? 0;
+      chatRows = (rows ?? []) as ConversationRow[];
     }
   } catch {
     // non-fatal
   }
+
+  let quoteRows: QuoteRow[] = [];
+  try {
+    const quotesResp = await fetch(`${baseUrl}/api/dashboard/quotes`, {
+      headers: { Cookie: cookieHeader },
+      cache: "no-store",
+    });
+    if (quotesResp.ok) {
+      const { rows } = await quotesResp.json();
+      quoteRows = (rows ?? []) as QuoteRow[];
+    }
+  } catch {
+    // non-fatal
+  }
+
+  const chatCount = chatRows.length;
+  const recentChats = chatRows.slice(0, 4);
+  const activeQuotes = quoteRows.filter(
+    (q) => q.status !== "rejected" && q.status !== "completed",
+  );
 
   return (
     <>
@@ -145,67 +182,157 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
-        {/* ── Active Orders ── */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">Active Orders</h2>
-            <Link
-              href="/dashboard/orders"
-              className="text-xs text-primary hover:underline"
-            >
-              See all →
-            </Link>
+        <div className="space-y-6">
+          {/* ── Active Orders ── */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-slate-900">Active Orders</h2>
+              <Link
+                href="/dashboard/orders"
+                className="text-xs text-primary hover:underline"
+              >
+                See all →
+              </Link>
+            </div>
+
+            {productOrdersResult.error ? (
+              <p className="text-sm text-red-600">{productOrdersResult.error}</p>
+            ) : null}
+
+            {activeOrders.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-500">
+                No active orders yet.
+              </div>
+            ) : (
+              activeOrders.map((order) => (
+                <div
+                  key={order.id}
+                  className="rounded-xl border border-slate-200 bg-white p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <Link
+                        href={`/dashboard/orders/${order.id}`}
+                        className="font-medium text-slate-900 hover:underline text-sm"
+                      >
+                        Order {order.id.slice(0, 8)}
+                      </Link>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        R{order.total_amount.toFixed(2)} ·{" "}
+                        {new Date(order.created_at).toLocaleDateString("en-ZA")}
+                      </p>
+                      {order.status === "in_transit" && order.tracking_number ? (
+                        <p className="text-xs text-amber-700 mt-1">
+                          Tracking: {order.tracking_number}
+                          {order.courier_name ? ` · ${order.courier_name}` : ""}
+                        </p>
+                      ) : null}
+                    </div>
+                    <span
+                      className={`text-xs font-medium px-2 py-1 rounded-full shrink-0 ${STATUS_COLOR[order.status] ?? "bg-slate-100 text-slate-600"}`}
+                    >
+                      {STATUS_LABELS[order.status] ?? order.status}
+                    </span>
+                  </div>
+
+                  {order.status === "funds_received" ? (
+                    <SendForDeliveryModal orderId={order.id} />
+                  ) : null}
+                  {order.status === "in_transit" ? (
+                    <ConfirmDeliveryButton orderId={order.id} />
+                  ) : null}
+                </div>
+              ))
+            )}
           </div>
 
-          {productOrdersResult.error ? (
-            <p className="text-sm text-red-600">{productOrdersResult.error}</p>
-          ) : null}
-
-          {activeOrders.length === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-500">
-              No active orders yet.
-            </div>
-          ) : (
-            activeOrders.map((order) => (
-              <div
-                key={order.id}
-                className="rounded-xl border border-slate-200 bg-white p-4 space-y-3"
+          {/* ── Active Quotes ── */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-slate-900">Active Quotes</h2>
+              <Link
+                href="/dashboard/quotes"
+                className="text-xs text-primary hover:underline"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <Link
-                      href={`/dashboard/orders/${order.id}`}
-                      className="font-medium text-slate-900 hover:underline text-sm"
-                    >
-                      Order {order.id.slice(0, 8)}
-                    </Link>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      R{order.total_amount.toFixed(2)} ·{" "}
-                      {new Date(order.created_at).toLocaleDateString("en-ZA")}
-                    </p>
-                    {order.status === "in_transit" && order.tracking_number ? (
-                      <p className="text-xs text-amber-700 mt-1">
-                        Tracking: {order.tracking_number}
-                        {order.courier_name ? ` · ${order.courier_name}` : ""}
-                      </p>
-                    ) : null}
-                  </div>
-                  <span
-                    className={`text-xs font-medium px-2 py-1 rounded-full shrink-0 ${STATUS_COLOR[order.status] ?? "bg-slate-100 text-slate-600"}`}
-                  >
-                    {STATUS_LABELS[order.status] ?? order.status}
-                  </span>
-                </div>
+                See all →
+              </Link>
+            </div>
 
-                {order.status === "funds_received" ? (
-                  <SendForDeliveryModal orderId={order.id} />
-                ) : null}
-                {order.status === "in_transit" ? (
-                  <ConfirmDeliveryButton orderId={order.id} />
-                ) : null}
+            {activeQuotes.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-500">
+                No active quotes yet.
               </div>
-            ))
-          )}
+            ) : (
+              <div className="space-y-2">
+                {activeQuotes.map((quote) => (
+                  <Link
+                    key={quote.id}
+                    href={`/dashboard/chats/${quote.conversation_id}`}
+                    className="flex items-center justify-between bg-white rounded-xl border border-slate-200 p-4 hover:border-slate-300 hover:shadow-sm transition-all"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-900 truncate text-sm">
+                        {quote.listingTitle}
+                      </p>
+                      <p className="text-xs text-slate-500">{quote.customerName}</p>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0 ml-4">
+                      <span className="text-xs font-medium px-2 py-1 rounded-full bg-slate-100 text-slate-600">
+                        {quote.status}
+                      </span>
+                      <span className="text-sm font-semibold text-slate-900">
+                        R{Number(quote.total).toFixed(2)}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* ── Recent Chats ── */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-slate-900">Recent Chats</h2>
+              <Link
+                href="/dashboard/chats"
+                className="text-xs text-primary hover:underline"
+              >
+                See all →
+              </Link>
+            </div>
+
+            {recentChats.length === 0 ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-500">
+                No conversations yet.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {recentChats.map((conv) => (
+                  <Link
+                    key={conv.id}
+                    href={`/dashboard/chats/${conv.id}`}
+                    className="flex items-center gap-3 bg-white rounded-xl border border-slate-200 p-4 hover:border-slate-300 hover:shadow-sm transition-all"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <MessageSquare className="w-4 h-4 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-slate-900 truncate text-sm">
+                        {conv.customerName}
+                      </p>
+                      <p className="text-xs text-slate-500 truncate">{conv.listingTitle}</p>
+                    </div>
+                    <p className="text-xs text-slate-400 shrink-0">
+                      {conv.latest_message_at
+                        ? new Date(conv.latest_message_at).toLocaleDateString("en-ZA")
+                        : "—"}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* ── Milestone Calendar ── */}
