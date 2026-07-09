@@ -28,7 +28,10 @@ import {
 } from "@/src/lib/escrow-transactions";
 import { calculateTransactionFees } from "@/src/lib/fee-calculator";
 import { roundToCents } from "@/src/lib/money";
-import { sendProductOrderEmails } from "@/lib/email/send-email";
+import {
+  sendProductOrderEmails,
+  sendMilestonePaymentReceivedEmails,
+} from "@/lib/email/send-email";
 import { revalidatePath } from "next/cache";
 
 function extractMutationState(response: unknown): TradeSafeAllocationState {
@@ -265,6 +268,15 @@ export async function handlePaymentSuccessByTransactionId(
       return { error: "TradeSafe allocation id missing after payment success" };
     }
 
+    // Only email once, on the transition into a funded state — guards
+    // against duplicate emails if this handler is invoked again for the
+    // same transaction (e.g. the buyer refreshes the redirect page).
+    const wasAlreadyFunded = FUNDED_TRADE_SAFE_STATES.has(
+      localAllocation.state as TradeSafeAllocationState,
+    );
+    const isNewlyFunded =
+      FUNDED_TRADE_SAFE_STATES.has(remoteState) && !wasAlreadyFunded;
+
     await db.transaction(async (tx) => {
       await tx
         .update(service_milestone_allocations)
@@ -333,6 +345,10 @@ export async function handlePaymentSuccessByTransactionId(
         tradesafeAllocationId: remoteAllocationId,
         status: ESCROW_STATUSES.INITIATED,
       });
+    }
+
+    if (isNewlyFunded) {
+      sendMilestonePaymentReceivedEmails(localAllocation.id).catch(() => null);
     }
 
     // Enqueue a retry job to attempt allocationStartDelivery asynchronously.
