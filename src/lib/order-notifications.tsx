@@ -264,43 +264,6 @@ export async function notifyRefundIssued(orderId: string) {
   }
 }
 
-/** Called when either party escalates to arbitration — both are notified */
-export async function notifyArbitrationStarted(orderId: string) {
-  try {
-    const parties = await getOrderParties(orderId);
-    if (!parties) return;
-
-    const paragraphs: React.ReactNode[] = [
-      "A dispute on this order has been escalated to the Survex arbitration team. The escrow funds are now frozen until a decision is made.",
-      "Both parties may submit evidence through the order page. The Survex team will review all evidence and contact you with a resolution.",
-      ref(parties.orderId),
-    ];
-
-    await Promise.all([
-      parties.buyerEmail
-        ? send(parties.buyerEmail, "Dispute escalated to arbitration — funds frozen", {
-            title: "Your dispute has been escalated to arbitration",
-            paragraphs,
-            ctaLabel: "Submit evidence",
-            ctaHref: orderLink("buyer", parties.orderId),
-            accent: "destructive",
-          })
-        : null,
-      parties.sellerEmail
-        ? send(parties.sellerEmail, "Dispute escalated to arbitration — funds frozen", {
-            title: "Dispute escalated to arbitration",
-            paragraphs,
-            ctaLabel: "Submit evidence",
-            ctaHref: orderLink("seller", parties.orderId),
-            accent: "destructive",
-          })
-        : null,
-    ]);
-  } catch (err) {
-    console.error("[order-notifications] notifyArbitrationStarted:", err);
-  }
-}
-
 /** Called when an order is cancelled — both parties are notified */
 export async function notifyOrderCancelled(orderId: string) {
   try {

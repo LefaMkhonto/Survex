@@ -10,7 +10,6 @@ import {
   notifyDeliveryPendingConfirmation,
   notifyDisputeAcknowledged,
   notifyRefundIssued,
-  notifyArbitrationStarted,
   notifyOrderCancelled,
 } from "@/src/lib/order-notifications";
 import {
@@ -252,8 +251,6 @@ export async function sellerEscalateOrderToArbitration(
 
     revalidatePath("/dashboard");
     revalidatePath(`/customer-dashboard/orders/${orderId}`);
-
-    notifyArbitrationStarted(orderId).catch(() => null);
 
     return { success: "Escalated to arbitration. Funds are now frozen." };
   } catch (error) {

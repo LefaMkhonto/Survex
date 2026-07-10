@@ -26,6 +26,7 @@ import {
   sendDeliveryConfirmationEmail,
   sendDisputeEmail,
 } from "@/src/lib/escrow-notifications";
+import { notifyArbitrationOpened } from "@/src/lib/arbitration-notifications";
 
 export const ESCROW_STATUSES = {
   INITIATED: "INITIATED",
@@ -519,6 +520,10 @@ export async function disputeDelivery(input: {
       to: sellerEmail,
       transactionId: transaction.id,
     });
+  }
+
+  if (nextStatus === ESCROW_STATUSES.FUNDS_FROZEN_FOR_DISPUTE) {
+    await notifyArbitrationOpened(transaction.id);
   }
 
   return updated;
@@ -1171,6 +1176,8 @@ export async function sellerEscalateToArbitration(input: {
       .where(eq(orders.id, transaction.order_id));
   }
 
+  await notifyArbitrationOpened(transaction.id);
+
   return updated;
 }
 
@@ -1239,6 +1246,8 @@ export async function escalateToArbitration(input: {
       .set({ status: "disputed", updated_at: new Date().toISOString() })
       .where(eq(orders.id, transaction.order_id));
   }
+
+  await notifyArbitrationOpened(transaction.id);
 
   return updated;
 }
