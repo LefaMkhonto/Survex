@@ -15,7 +15,7 @@ import { ESCROW_STATUSES } from "@/src/lib/escrow-transactions";
 import { TRADE_SAFE_ALLOCATION_STATES } from "@/src/lib/milestone-state";
 import { updateTradeSafeAllocationState } from "@/src/lib/milestone-state-server";
 import { cascadeQuoteCancellation } from "@/src/lib/quote-cancellation";
-import { notifyArbitrationEscalated } from "@/src/lib/arbitration-notifications";
+import { notifyArbitrationEscalated, resolveDashboardLinks } from "@/src/lib/arbitration-notifications";
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -314,44 +314,46 @@ export async function POST(
 
       const actionLabel =
         updated.action_type === "full_refund_buyer" ? "Full Refund to Buyer" : "Full Release to Seller";
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
       try {
-        const { Resend } = await import("resend");
-        const { render } = await import("@react-email/render");
-        const { default: ArbitrationResolvedEmail } = await import(
-          "@/lib/email/templates/arbitration-resolved"
-        );
-        const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
-        if (resend && transaction.order_id) {
-          await Promise.allSettled([
-            buyer?.email
-              ? resend.emails.send({
-                  from: "Survex Arbitration <admin@survex.co.za>",
-                  to: buyer.email,
-                  subject: `Dispute resolved: ${actionLabel}`,
-                  html: await render(
-                    ArbitrationResolvedEmail({
-                      actionLabel,
-                      dashboardHref: `${baseUrl}/customer-dashboard/orders/${transaction.order_id}`,
-                    }),
-                  ),
-                })
-              : null,
-            seller?.email
-              ? resend.emails.send({
-                  from: "Survex Arbitration <admin@survex.co.za>",
-                  to: seller.email,
-                  subject: `Dispute resolved: ${actionLabel}`,
-                  html: await render(
-                    ArbitrationResolvedEmail({
-                      actionLabel,
-                      dashboardHref: `${baseUrl}/dashboard/orders/${transaction.order_id}`,
-                    }),
-                  ),
-                })
-              : null,
-          ]);
+        const links = await resolveDashboardLinks(transaction);
+        if (links) {
+          const { Resend } = await import("resend");
+          const { render } = await import("@react-email/render");
+          const { default: ArbitrationResolvedEmail } = await import(
+            "@/lib/email/templates/arbitration-resolved"
+          );
+          const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+          if (resend) {
+            await Promise.allSettled([
+              buyer?.email
+                ? resend.emails.send({
+                    from: "Survex Arbitration <admin@survex.co.za>",
+                    to: buyer.email,
+                    subject: `Dispute resolved: ${actionLabel}`,
+                    html: await render(
+                      ArbitrationResolvedEmail({
+                        actionLabel,
+                        dashboardHref: links.buyerHref,
+                      }),
+                    ),
+                  })
+                : null,
+              seller?.email
+                ? resend.emails.send({
+                    from: "Survex Arbitration <admin@survex.co.za>",
+                    to: seller.email,
+                    subject: `Dispute resolved: ${actionLabel}`,
+                    html: await render(
+                      ArbitrationResolvedEmail({
+                        actionLabel,
+                        dashboardHref: links.sellerHref,
+                      }),
+                    ),
+                  })
+                : null,
+            ]);
+          }
         }
       } catch {}
 

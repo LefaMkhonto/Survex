@@ -15,7 +15,7 @@ import { allocationDisputeDelivery } from "@/src/graphql/mutations/allocation-di
 import { cancelTransaction } from "@/src/graphql/mutations/cancel-or-refund-transaction";
 import { ESCROW_STATUSES } from "@/src/lib/escrow-transactions";
 import { calculateTransactionFees } from "@/src/lib/fee-calculator";
-import { notifyArbitrationEscalated } from "@/src/lib/arbitration-notifications";
+import { notifyArbitrationEscalated, resolveDashboardLinks } from "@/src/lib/arbitration-notifications";
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -187,9 +187,10 @@ export async function POST(
 
       const actionLabel =
         actionType === "full_refund_buyer" ? "Full Refund to Buyer" : "Full Release to Seller";
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
 
-      if (transaction.order_id) {
+      const links = await resolveDashboardLinks(transaction);
+
+      if (links) {
         const { Resend } = await import("resend");
         const { render } = await import("@react-email/render");
         const { default: ArbitrationConsentRequestEmail } = await import(
@@ -208,7 +209,7 @@ export async function POST(
                       actionLabel,
                       role: "buyer",
                       notes: body.notes || undefined,
-                      dashboardHref: `${baseUrl}/customer-dashboard/orders/${transaction.order_id}`,
+                      dashboardHref: links.buyerHref,
                     }),
                   ),
                 })
@@ -223,7 +224,7 @@ export async function POST(
                       actionLabel,
                       role: "seller",
                       notes: body.notes || undefined,
-                      dashboardHref: `${baseUrl}/dashboard/orders/${transaction.order_id}`,
+                      dashboardHref: links.sellerHref,
                     }),
                   ),
                 })
