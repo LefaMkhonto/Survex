@@ -1,0 +1,15 @@
+{
+  "projectId": "c8060219-8505-47a8-b544-9784b3586fb0",
+  "shape": "package",
+  "pkg": "survex-ui",
+  "globalName": "SurvexUI",
+  "srcDir": "components/ui",
+  "tsconfig": "tsconfig.json",
+  "cssEntry": ".design-sync/compiled-tailwind.css",
+  "overrides": {
+    "Dialog": { "cardMode": "single", "viewport": "480x420" },
+    "Popover": { "cardMode": "single", "viewport": "360x240" },
+    "Select": { "cardMode": "single", "viewport": "360x320" },
+    "ImageCropDialog": { "cardMode": "single", "viewport": "560x600" }
+  }
+}

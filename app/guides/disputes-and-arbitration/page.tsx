@@ -137,18 +137,11 @@ export default function DisputesAndArbitrationGuide() {
           enough information from both sides.
         </p>
         <Shot
-          id="disp-05-evidence-upload"
-          route="/customer-dashboard/orders/[orderId]"
-          state="arbitration_evidence table, both submitter_roles present, consent_requests pending"
-          as="buyer"
-          caption="The evidence submission panel during internal review."
-        />
-        <Shot
           id="disp-06-evidence-seller"
           route="/dashboard/orders/[orderId]"
           state="arbitration_evidence upload, seller submitter_role"
           as="seller"
-          caption="The same evidence panel from the seller's side."
+          caption="The evidence submission panel — the same layout is shown to both buyer and seller."
         />
         <Note>
           After reviewing, Survex proposes a resolution — a full refund to the

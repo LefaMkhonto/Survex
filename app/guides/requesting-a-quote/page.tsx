@@ -122,13 +122,6 @@ export default function RequestingAQuoteGuide() {
           <strong>in progress</strong> and the provider is notified to begin.
           You&apos;ll see the live status on the quote.
         </p>
-        <Shot
-          id="quote-07-in-progress"
-          route="/customer-dashboard/quotes/[quoteId]"
-          state="allocation state='INITIATED', milestone status='in_progress'"
-          as="buyer"
-          caption="A milestone in progress, funds safely held in escrow."
-        />
       </Step>
 
       <Step n={7} title="Confirm delivery — or raise a concern">
