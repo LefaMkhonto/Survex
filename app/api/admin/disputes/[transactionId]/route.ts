@@ -188,49 +188,53 @@ export async function POST(
       const actionLabel =
         actionType === "full_refund_buyer" ? "Full Refund to Buyer" : "Full Release to Seller";
 
-      const links = await resolveDashboardLinks(transaction);
+      try {
+        const links = await resolveDashboardLinks(transaction);
 
-      if (links) {
-        const { Resend } = await import("resend");
-        const { render } = await import("@react-email/render");
-        const { default: ArbitrationConsentRequestEmail } = await import(
-          "@/lib/email/templates/arbitration-consent-request"
-        );
-        const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
-        if (resend) {
-          await Promise.allSettled([
-            buyer?.email
-              ? resend.emails.send({
-                  from: "Survex Arbitration <admin@survex.co.za>",
-                  to: buyer.email,
-                  subject: `[Action required] Consent requested: ${actionLabel}`,
-                  html: await render(
-                    ArbitrationConsentRequestEmail({
-                      actionLabel,
-                      role: "buyer",
-                      notes: body.notes || undefined,
-                      dashboardHref: links.buyerHref,
-                    }),
-                  ),
-                })
-              : null,
-            seller?.email
-              ? resend.emails.send({
-                  from: "Survex Arbitration <admin@survex.co.za>",
-                  to: seller.email,
-                  subject: `[Action required] Consent requested: ${actionLabel}`,
-                  html: await render(
-                    ArbitrationConsentRequestEmail({
-                      actionLabel,
-                      role: "seller",
-                      notes: body.notes || undefined,
-                      dashboardHref: links.sellerHref,
-                    }),
-                  ),
-                })
-              : null,
-          ]);
+        if (links) {
+          const { Resend } = await import("resend");
+          const { render } = await import("@react-email/render");
+          const { default: ArbitrationConsentRequestEmail } = await import(
+            "@/lib/email/templates/arbitration-consent-request"
+          );
+          const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+          if (resend) {
+            await Promise.allSettled([
+              buyer?.email
+                ? resend.emails.send({
+                    from: "Survex Arbitration <admin@survex.co.za>",
+                    to: buyer.email,
+                    subject: `[Action required] Consent requested: ${actionLabel}`,
+                    html: await render(
+                      ArbitrationConsentRequestEmail({
+                        actionLabel,
+                        role: "buyer",
+                        notes: body.notes || undefined,
+                        dashboardHref: links.buyerHref,
+                      }),
+                    ),
+                  })
+                : null,
+              seller?.email
+                ? resend.emails.send({
+                    from: "Survex Arbitration <admin@survex.co.za>",
+                    to: seller.email,
+                    subject: `[Action required] Consent requested: ${actionLabel}`,
+                    html: await render(
+                      ArbitrationConsentRequestEmail({
+                        actionLabel,
+                        role: "seller",
+                        notes: body.notes || undefined,
+                        dashboardHref: links.sellerHref,
+                      }),
+                    ),
+                  })
+                : null,
+            ]);
+          }
         }
+      } catch (err) {
+        console.error("[admin/disputes] failed to send consent-request email:", err);
       }
 
       return NextResponse.json({
