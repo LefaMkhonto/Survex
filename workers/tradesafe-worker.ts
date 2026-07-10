@@ -20,6 +20,9 @@ const cancelTransaction = cancelTransactionModule.cancelTransaction;
 
 const escrowTransactionsModule = require("@/src/lib/escrow-transactions");
 
+const arbitrationNotificationsModule = require("@/src/lib/arbitration-notifications");
+const notifyArbitrationOpened = arbitrationNotificationsModule.notifyArbitrationOpened;
+
 const milestoneStateModule = require("@/src/lib/milestone-state-server");
 const updateTradeSafeAllocationState =
   milestoneStateModule.updateTradeSafeAllocationState;
@@ -732,6 +735,8 @@ async function processEscrowRow(
         processing_status: "pending",
         error: "",
       });
+
+      await notifyArbitrationOpened(row.id);
 
       console.log(`[Worker] Escrow ${row.id} escalated to arbitration freeze`);
       return;
