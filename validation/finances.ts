@@ -5,16 +5,7 @@ export const updateAccountSchema = z.object({
   familyName: z.string().min(1).optional(),
   accountNumber: z.string().min(1).optional(),
   accountType: z.enum(["CHEQUE", "SAVINGS", "TRANSMISSION"]).optional(),
-  bank: z.enum([
-    "ABSA",
-    "FNB",
-    "NEDBANK",
-    "STANDARD_BANK",
-    "CAPITEC",
-    "TYMEBANK",
-    "INVESTEC",
-    "AFRICAN_BANK",
-  ]).optional(),
+  bank: z.string().min(1).optional(),
 });
 
 export const withdrawSchema = z.object({

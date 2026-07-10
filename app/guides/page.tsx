@@ -7,6 +7,7 @@ import {
   Wrench,
   MessageSquare,
   Scale,
+  Wallet,
 } from "lucide-react";
 
 export const metadata = {
@@ -63,6 +64,14 @@ const GUIDES = [
     title: "Disputes & arbitration",
     description:
       "What to do when something goes wrong — raise a dispute, respond as a seller, or go to arbitration.",
+  },
+  {
+    href: "/guides/withdrawing-funds",
+    icon: Wallet,
+    eyebrow: "For buyers & sellers · Finances",
+    title: "Withdrawing funds",
+    description:
+      "How to withdraw income or refunds from the Finances tab, including bank details and the withdrawal fee.",
   },
 ];
 

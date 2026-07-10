@@ -33,6 +33,8 @@ import MilestoneFundsReleasedEmail from "./templates/milestone-funds-released";
 import MilestonePaymentReceivedEmail from "./templates/milestone-payment-received";
 import MilestoneDisputedEmail from "./templates/milestone-disputed";
 import MilestoneCancelledEmail from "./templates/milestone-cancelled";
+import WithdrawalCompletedEmail from "./templates/withdrawal-completed";
+import { WITHDRAWAL_FEE_ZAR, subtractCurrency } from "@/src/lib/money";
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
@@ -713,5 +715,38 @@ export async function sendMilestoneCancelledEmails(allocationId: string) {
       allocationId,
       err,
     });
+  }
+}
+
+/** Sent to the requester once a withdrawal has been submitted to TradeSafe. */
+export async function sendWithdrawalCompletedEmail(profileId: string, amount: number) {
+  try {
+    const email = await getProfileEmail(profileId);
+    if (!email) return;
+
+    const profile = await db.query.profiles.findFirst({
+      where: eq(profiles.id, profileId),
+      columns: { business_owner: true },
+    });
+
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+    const financesUrl = profile?.business_owner
+      ? `${baseUrl}/dashboard/finances`
+      : `${baseUrl}/customer-dashboard/finances`;
+
+    const netAmount = subtractCurrency(amount, WITHDRAWAL_FEE_ZAR);
+
+    await renderAndSend(
+      email,
+      `Withdrawal of R${amount.toFixed(2)} submitted`,
+      WithdrawalCompletedEmail({
+        amount: amount.toFixed(2),
+        fee: WITHDRAWAL_FEE_ZAR.toFixed(2),
+        netAmount: netAmount.toFixed(2),
+        financesUrl,
+      }),
+    );
+  } catch (err) {
+    console.error("[email] sendWithdrawalCompletedEmail failed:", { profileId, err });
   }
 }

@@ -480,7 +480,7 @@ export const subcategories = pgTable("subcategories", {
 // ============================================================
 export const banks = pgTable("banks", {
   id: uuid("id").defaultRandom().primaryKey().notNull(),
-  value: text("value").default("").notNull(),
+  value: text("value").default("").notNull().unique(),
   created_at: timestamp("created_at", { withTimezone: true, mode: "string" })
     .defaultNow()
     .notNull(),

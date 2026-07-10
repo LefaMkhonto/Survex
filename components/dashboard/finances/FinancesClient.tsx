@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { updateAccountSchema, withdrawSchema } from "@/validation/finances";
@@ -87,7 +88,15 @@ export default function FinancesClient({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Finances</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight">Finances</h1>
+        <Link
+          href="/guides/withdrawing-funds"
+          className="text-sm font-medium text-primary hover:underline"
+        >
+          How withdrawals work
+        </Link>
+      </div>
 
       {/* Balance stat card */}
       <div className="bg-white rounded-xl border border-slate-200 p-5">

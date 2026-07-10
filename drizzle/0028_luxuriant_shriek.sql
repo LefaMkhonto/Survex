@@ -1,0 +1,1 @@
+ALTER TABLE "banks" ADD CONSTRAINT "banks_value_unique" UNIQUE("value");
