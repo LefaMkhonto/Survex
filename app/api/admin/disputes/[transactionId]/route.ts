@@ -15,6 +15,7 @@ import { allocationDisputeDelivery } from "@/src/graphql/mutations/allocation-di
 import { cancelTransaction } from "@/src/graphql/mutations/cancel-or-refund-transaction";
 import { ESCROW_STATUSES } from "@/src/lib/escrow-transactions";
 import { calculateTransactionFees } from "@/src/lib/fee-calculator";
+import { notifyArbitrationEscalated } from "@/src/lib/arbitration-notifications";
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -262,6 +263,8 @@ export async function POST(
         executed_at: now,
         created_at: now,
       });
+
+      await notifyArbitrationEscalated(transactionId, "admin_escalated");
 
       return NextResponse.json({
         success: "Dispute escalated to TradeSafe. allocationDisputeDelivery executed.",

@@ -15,6 +15,7 @@ import { ESCROW_STATUSES } from "@/src/lib/escrow-transactions";
 import { TRADE_SAFE_ALLOCATION_STATES } from "@/src/lib/milestone-state";
 import { updateTradeSafeAllocationState } from "@/src/lib/milestone-state-server";
 import { cascadeQuoteCancellation } from "@/src/lib/quote-cancellation";
+import { notifyArbitrationEscalated } from "@/src/lib/arbitration-notifications";
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -191,6 +192,8 @@ export async function POST(
         executed_at: now,
         created_at: now,
       });
+
+      await notifyArbitrationEscalated(transactionId, "party_rejected");
 
       return NextResponse.json({
         success: "You have rejected the proposed resolution. The dispute has been escalated to TradeSafe.",
