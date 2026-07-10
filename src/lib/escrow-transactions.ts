@@ -144,7 +144,7 @@ async function getTransactionOrThrow(transactionId: string) {
   return transaction;
 }
 
-async function getParticipantEmails(transaction: EscrowTransactionRow) {
+export async function getParticipantEmails(transaction: EscrowTransactionRow) {
   const [buyer, seller] = await Promise.all([
     db.query.profiles.findFirst({
       where: eq(profiles.id, transaction.buyer_id),
