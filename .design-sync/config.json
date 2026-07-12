@@ -10,6 +10,10 @@
     "Dialog": { "cardMode": "single", "viewport": "480x420" },
     "Popover": { "cardMode": "single", "viewport": "360x240" },
     "Select": { "cardMode": "single", "viewport": "360x320" },
-    "ImageCropDialog": { "cardMode": "single", "viewport": "560x600" }
-  }
+    "ImageCropDialog": { "cardMode": "single", "viewport": "560x600" },
+    "DialogFooter": { "cardMode": "single", "primaryStory": "InDialog" },
+    "SelectGroup": { "cardMode": "single", "primaryStory": "TwoGroups" }
+  },
+  "readmeHeader": ".design-sync/conventions.md",
+  "guidelinesGlob": []
 }

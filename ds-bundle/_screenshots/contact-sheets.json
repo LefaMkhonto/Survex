@@ -1,0 +1,114 @@
+[
+  {
+    "sheet": 1,
+    "components": [
+      "Badge",
+      "Button",
+      "Card",
+      "CardAction",
+      "CardContent",
+      "CardDescription",
+      "CardFooter",
+      "CardHeader",
+      "CardTitle",
+      "ChartContainer",
+      "ChartLegend",
+      "ChartLegendContent",
+      "ChartStyle",
+      "ChartTooltip",
+      "ChartTooltipContent",
+      "Checkbox"
+    ]
+  },
+  {
+    "sheet": 2,
+    "components": [
+      "Command",
+      "CommandEmpty",
+      "CommandGroup",
+      "CommandInput",
+      "CommandItem",
+      "CommandList",
+      "CommandSeparator",
+      "Dialog",
+      "DialogClose",
+      "DialogContent",
+      "DialogDescription",
+      "DialogFooter",
+      "DialogHeader",
+      "DialogOverlay",
+      "DialogPortal",
+      "DialogTitle"
+    ]
+  },
+  {
+    "sheet": 3,
+    "components": [
+      "DialogTrigger",
+      "Field",
+      "FieldContent",
+      "FieldDescription",
+      "FieldError",
+      "FieldGroup",
+      "FieldLabel",
+      "FieldLegend",
+      "FieldSeparator",
+      "FieldSet",
+      "FieldTitle",
+      "Form",
+      "FormControl",
+      "FormDescription",
+      "FormField",
+      "FormItem"
+    ]
+  },
+  {
+    "sheet": 4,
+    "components": [
+      "FormLabel",
+      "FormMessage",
+      "ImageCropDialog",
+      "Input",
+      "Label",
+      "Popover",
+      "PopoverContent",
+      "PopoverTrigger",
+      "Select",
+      "SelectContent",
+      "SelectGroup",
+      "SelectItem",
+      "SelectLabel",
+      "SelectScrollDownButton",
+      "SelectScrollUpButton",
+      "SelectSeparator"
+    ]
+  },
+  {
+    "sheet": 5,
+    "components": [
+      "SelectTrigger",
+      "SelectValue",
+      "Separator",
+      "StarRating",
+      "SubcategoryCombobox",
+      "Table",
+      "TableBody",
+      "TableCaption",
+      "TableCell",
+      "TableFooter",
+      "TableHead",
+      "TableHeader",
+      "TableRow",
+      "Tabs",
+      "TabsContent",
+      "TabsList"
+    ]
+  },
+  {
+    "sheet": 6,
+    "components": [
+      "TabsTrigger",
+      "Textarea"
+    ]
+  }
+]

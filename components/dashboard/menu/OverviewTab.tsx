@@ -145,7 +145,7 @@ export default function OverviewTab({ sections, listings, sectionFormStatus = {}
                     <div>
                       <p className="text-sm font-semibold text-amber-800">This section is hidden from customers</p>
                       <p className="text-xs text-amber-700 mt-0.5">
-                        Service sections require an intake form before listings are visible on your storefront. Go to the <strong>Items</strong> tab, open a listing, and create an intake form at the top of the form.
+                        Service sections require an intake form before listings are visible on your storefront. Go to the <strong>Forms</strong> section of the dashboard to create or update the intake form.
                       </p>
                     </div>
                   </div>

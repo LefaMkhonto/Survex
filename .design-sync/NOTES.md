@@ -22,6 +22,9 @@
 - `Dialog`, `Popover`, `Select`, `ImageCropDialog` use Radix portals — set `cfg.overrides.<Name>.cardMode: "single"` with an explicit `viewport` so the open state renders inside the card instead of escaping/collapsing. `SubcategoryCombobox` was left without an override — its internal Popover defaults closed, which is itself a realistic default state.
 - `ImageCropDialog` uses `react-easy-crop`, which loads a real `<img>` — used an inline base64 SVG data URI as `imageSrc` in the preview so the card never depends on network access.
 
+## guidelinesGlob is intentionally empty
+The default `guidelinesGlob` (`docs/*.md` etc.) matches this repo's `docs/` directory, which is entirely internal engineering documentation (database schema, escrow architecture, dispute/arbitration lifecycle, project plans) — not design guidance, and some of it is sensitive. `cfg.guidelinesGlob` is set to `[]` to prevent this from ever being synced/uploaded again. Do not re-enable it without pointing at an actual design-guidelines directory (this repo has none).
+
 ## Re-sync risks
 - The compiled Tailwind CSS (`.design-sync/compiled-tailwind.css`) is a point-in-time snapshot. If `app/globals.css` design tokens change, or new Tailwind utility classes are introduced in `components/ui`, re-run the Tailwind CLI compile step above before re-running `package-build.mjs`, or the uploaded styles will drift from the live app.
 - `componentSrcMap` is not set — the 82-export discovery is purely PascalCase-export scanning of `components/ui/**/*.tsx`. Adding a new non-component PascalCase export (e.g. a new variants helper) to any file in `components/ui` will silently add a new floor-card component next sync; adding a new real component file will pick it up automatically too.

@@ -12,6 +12,7 @@
 
 import type { ReactNode } from "react";
 import { Camera } from "lucide-react";
+import MarketingNav from "@/components/common/MarketingNav";
 
 type Viewport = "desktop" | "mobile";
 type Persona = "seller" | "buyer" | "public";
@@ -31,20 +32,23 @@ export function Guide({
   children: ReactNode;
 }) {
   return (
-    <article className="max-w-3xl mx-auto px-4 py-12">
-      <header className="mb-10 border-b border-border pb-8">
-        <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-2">
-          {eyebrow}
-        </p>
-        <h1 className="text-4xl font-bold text-slate-900 tracking-tight leading-tight">
-          {title}
-        </h1>
-        <div className="mt-4 text-base leading-relaxed text-slate-600">
-          {intro}
-        </div>
-      </header>
-      <ol className="space-y-12">{children}</ol>
-    </article>
+    <>
+      <MarketingNav />
+      <article className="max-w-3xl mx-auto px-4 py-12">
+        <header className="mb-10 border-b border-border pb-8">
+          <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-2">
+            {eyebrow}
+          </p>
+          <h1 className="text-4xl font-bold text-slate-900 tracking-tight leading-tight">
+            {title}
+          </h1>
+          <div className="mt-4 text-base leading-relaxed text-slate-600">
+            {intro}
+          </div>
+        </header>
+        <ol className="space-y-12">{children}</ol>
+      </article>
+    </>
   );
 }
 

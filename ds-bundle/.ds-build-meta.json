@@ -1,0 +1,9 @@
+{
+  "namespace": "SurvexUI",
+  "source": "survex-ui@0.1.0",
+  "shape": "package",
+  "provider": null,
+  "componentCount": 82,
+  "skippedStoryIds": [],
+  "runtimeFontPrefixes": []
+}

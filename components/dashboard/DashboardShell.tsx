@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import Link from "next/link";
+import { Menu, X, ArrowLeft } from "lucide-react";
 import Sidebar, { type NavItem } from "@/components/dashboard/Sidebar";
 import { cn } from "@/lib/utils";
 
@@ -38,9 +39,16 @@ export default function DashboardShell({
         >
           <Menu className="w-5 h-5" />
         </button>
-        <span className="font-semibold text-sm text-slate-900 truncate">
+        <span className="font-semibold text-sm text-slate-900 truncate flex-1">
           {businessName ?? "Survex"}
         </span>
+        <Link
+          href="/"
+          className="p-2 rounded-lg hover:bg-slate-100 text-slate-700 shrink-0"
+          aria-label="Back to Survex home"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Link>
       </header>
 
       {/* Backdrop — covers content when drawer is open on mobile */}

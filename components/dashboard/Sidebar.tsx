@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Home, ShoppingBag, ShoppingCart, Search, Settings,
   UtensilsCrossed, MessageSquare, FileText, ReceiptText,
-  Flag, BarChart3, Wallet,
+  Flag, BarChart3, Wallet, ArrowLeft,
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import SignOutButton from "@/components/dashboard/SignOutButton";
@@ -56,6 +56,14 @@ export default function Sidebar({
     <aside className="w-64 bg-white border-r border-slate-200 flex flex-col h-screen shrink-0">
       {/* Business / User Info */}
       <div className="p-6">
+        <Link
+          href="/"
+          onClick={onNavClick}
+          className="flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors mb-4"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Survex
+        </Link>
         <div className="flex items-center gap-3">
           {logoUrl ? (
             <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-100 shrink-0">
