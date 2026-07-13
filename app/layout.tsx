@@ -16,27 +16,27 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://survex.co.za"),
   title: {
-    default: "Survex | South African SME Marketplace",
+    default: "Survex | Built for South African SME's",
     template: "%s | Survex",
   },
   description:
-    "Discover South African small businesses and shop their products and services with escrow-protected payments, from browsing to delivery.",
+    "Grow your buiness with Survex, a South African SME marketplace that connects you with local customers and businesses. Shop products and services with escrow-protected payments, from browsing to delivery.",
   icons: {
     icon: "/survex_minimalist_logo.png",
   },
   openGraph: {
     type: "website",
     siteName: "Survex",
-    title: "Survex | South African SME Marketplace",
+    title: "Survex | Built for South African SME's",
     description:
-      "Discover South African small businesses and shop their products and services with escrow-protected payments, from browsing to delivery.",
+      "Grow your buiness with Survex, a South African SME marketplace that connects you with local customers and businesses. Shop products and services with escrow-protected payments, from browsing to delivery.",
     images: ["/survex_logo.png"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Survex | South African SME Marketplace",
+    title: "Survex | Built for South African SME's",
     description:
-      "Discover South African small businesses and shop their products and services with escrow-protected payments, from browsing to delivery.",
+      "Grow your buiness with Survex, a South African SME marketplace that connects you with local customers and businesses. Shop products and services with escrow-protected payments, from browsing to delivery.",
     images: ["/survex_logo.png"],
   },
 };

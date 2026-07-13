@@ -8,10 +8,12 @@ import {
   ArrowRight,
   CheckCircle2,
   BarChart2,
+  Instagram,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import MarketingNav from "@/components/common/MarketingNav";
+import { TikTokIcon } from "@/components/common/TikTokIcon";
 import { Button } from "@/components/ui/button";
 import { db } from "@/src/db";
 import { profiles, product_cart } from "@/src/db/schema";
@@ -547,6 +549,19 @@ function FoundingSellerSection({ businessHref }: { businessHref: string }) {
 
 // ── Footer ────────────────────────────────────────────────────────────────────
 
+const socialLinks = [
+  {
+    name: "Instagram",
+    href: "https://www.instagram.com/survex.co.za/",
+    Icon: Instagram,
+  },
+  {
+    name: "TikTok",
+    href: "https://www.tiktok.com/@survex.co.za",
+    Icon: TikTokIcon,
+  },
+];
+
 function FooterSection({
   businessHref,
   customerHref,
@@ -584,16 +599,33 @@ function FooterSection({
       </div>
 
       {/* Footer bar */}
-      <div className="max-w-7xl mx-auto px-4 py-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-slate-500">
+      <div className="max-w-7xl mx-auto px-4 py-8 flex flex-col sm:flex-row justify-between items-center gap-6 text-sm text-slate-500">
         <div className="flex items-center gap-2">
           <Image src="/survex_logo.png" alt="Survex" width={80} height={24} className="h-6 w-auto brightness-0 invert opacity-70" />
         </div>
         <p>© 2026 Survex. Built for South African small businesses.</p>
-        <div className="flex gap-6">
-          <Link href="/browse" className="hover:text-slate-300 transition-colors">Browse</Link>
-          <Link href="/terms" className="hover:text-slate-300 transition-colors">Terms</Link>
-          <Link href="/privacy-policy" className="hover:text-slate-300 transition-colors">Privacy Policy</Link>
-          <Link href="/cookie-policy" className="hover:text-slate-300 transition-colors">Cookie Policy</Link>
+        <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+          <div className="flex gap-6">
+            <Link href="/browse" className="hover:text-slate-300 transition-colors">Browse</Link>
+            <Link href="/terms" className="hover:text-slate-300 transition-colors">Terms</Link>
+            <Link href="/privacy-policy" className="hover:text-slate-300 transition-colors">Privacy Policy</Link>
+            <Link href="/cookie-policy" className="hover:text-slate-300 transition-colors">Cookie Policy</Link>
+          </div>
+          <div className="flex items-center gap-3">
+            {socialLinks.map(({ name, href, Icon }) => (
+              <a
+                key={name}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Visit Survex on ${name}`}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate-400 transition hover:border-white/30 hover:text-white hover:-translate-y-0.5"
+              >
+                <Icon className="h-4 w-4" />
+                <span className="sr-only">{name}</span>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </footer>
