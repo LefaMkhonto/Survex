@@ -41,7 +41,9 @@ function HeroSection({ businessHref }: { businessHref: string }) {
       <div
         aria-hidden="true"
         className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] rounded-full opacity-20 blur-3xl"
-        style={{ background: "radial-gradient(ellipse, #3b82f6 0%, transparent 70%)" }}
+        style={{
+          background: "radial-gradient(ellipse, #3b82f6 0%, transparent 70%)",
+        }}
       />
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-0">
@@ -60,8 +62,9 @@ function HeroSection({ businessHref }: { businessHref: string }) {
             </h1>
 
             <p className="text-lg sm:text-xl text-slate-300 mb-10 leading-relaxed">
-              List products, send quotes for services, chat with customers — and get
-              paid through secure escrow. Funds only release when everyone&apos;s happy.
+              List products, send quotes for services, chat with customers — and
+              get paid through secure escrow. Funds only release when
+              everyone&apos;s happy.
             </p>
 
             {/* Benefit chips */}
@@ -89,7 +92,9 @@ function HeroSection({ businessHref }: { businessHref: string }) {
                 size="lg"
                 className="w-full sm:w-auto rounded-full px-8 py-6 text-base font-bold bg-blue-500 hover:bg-blue-400 text-white shadow-xl shadow-blue-500/40 hover:shadow-blue-400/50 ring-2 ring-blue-400/30 hover:ring-blue-300/50 transition-all"
               >
-                <Link href={businessHref}>List Your Business — It&apos;s Free →</Link>
+                <Link href={businessHref}>
+                  List Your Business — It&apos;s Free →
+                </Link>
               </Button>
               <Button
                 asChild
@@ -123,10 +128,16 @@ function HeroSection({ businessHref }: { businessHref: string }) {
                     <div className="bg-white rounded-2xl p-4 shadow-xl w-48 border border-slate-100 shrink-0">
                       <div className="flex items-center gap-2 mb-2">
                         <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                        <span className="text-xs font-semibold text-slate-900">Quote Accepted</span>
+                        <span className="text-xs font-semibold text-slate-900">
+                          Quote Accepted
+                        </span>
                       </div>
-                      <p className="text-xs text-slate-500">Hair styling — full set</p>
-                      <p className="text-lg font-bold text-slate-900 mt-1">R 850.00</p>
+                      <p className="text-xs text-slate-500">
+                        Hair styling — full set
+                      </p>
+                      <p className="text-lg font-bold text-slate-900 mt-1">
+                        R 850.00
+                      </p>
                       <div className="mt-2 h-1 rounded-full bg-emerald-100 overflow-hidden">
                         <div className="h-full w-full bg-emerald-400 rounded-full" />
                       </div>
@@ -137,37 +148,64 @@ function HeroSection({ businessHref }: { businessHref: string }) {
                         <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                           <MessageSquare className="w-3 h-3 text-primary" />
                         </div>
-                        <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">New message</span>
+                        <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">
+                          New message
+                        </span>
                       </div>
                       <p className="text-xs text-slate-700 leading-relaxed">
                         &ldquo;Can you send me a quote for a full set?&rdquo;
                       </p>
                       <div className="mt-3 flex gap-2">
-                        <div className="rounded-lg bg-primary px-2.5 py-1 text-[10px] font-medium text-white">Reply</div>
-                        <div className="rounded-lg bg-slate-100 px-2.5 py-1 text-[10px] font-medium text-slate-600">Send Quote</div>
+                        <div className="rounded-lg bg-primary px-2.5 py-1 text-[10px] font-medium text-white">
+                          Reply
+                        </div>
+                        <div className="rounded-lg bg-slate-100 px-2.5 py-1 text-[10px] font-medium text-slate-600">
+                          Send Quote
+                        </div>
                       </div>
                     </div>
                     {/* Payment Secured */}
                     <div className="bg-white rounded-2xl p-4 shadow-xl w-48 border border-slate-100 shrink-0">
                       <div className="flex items-center gap-2 mb-2">
                         <Shield className="w-4 h-4 text-primary shrink-0" />
-                        <span className="text-xs font-semibold text-slate-900">Payment Secured</span>
+                        <span className="text-xs font-semibold text-slate-900">
+                          Payment Secured
+                        </span>
                       </div>
-                      <p className="text-xs text-slate-500">Held by TradeSafe escrow</p>
-                      <p className="text-lg font-bold text-primary mt-1">R 2,400.00</p>
-                      <p className="text-[10px] text-slate-400 mt-1">Released on delivery ✓</p>
+                      <p className="text-xs text-slate-500">
+                        Held by TradeSafe escrow
+                      </p>
+                      <p className="text-lg font-bold text-primary mt-1">
+                        R 2,400.00
+                      </p>
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        Released on delivery ✓
+                      </p>
                     </div>
                     {/* Revenue stat */}
                     <div
                       className="rounded-2xl p-4 shadow-xl w-44 overflow-hidden shrink-0"
-                      style={{ background: "linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #3b82f6 100%)" }}
+                      style={{
+                        background:
+                          "linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #3b82f6 100%)",
+                      }}
                     >
-                      <p className="text-xs text-blue-200 mb-1 font-medium">This month</p>
-                      <p className="text-2xl font-extrabold text-white tracking-tight">R 12,450</p>
-                      <p className="text-xs text-blue-200 mt-1">from 8 orders</p>
+                      <p className="text-xs text-blue-200 mb-1 font-medium">
+                        This month
+                      </p>
+                      <p className="text-2xl font-extrabold text-white tracking-tight">
+                        R 12,450
+                      </p>
+                      <p className="text-xs text-blue-200 mt-1">
+                        from 8 orders
+                      </p>
                       <div className="mt-3 flex gap-0.5 items-end h-6">
                         {[40, 60, 45, 80, 65, 90, 75].map((h, i) => (
-                          <div key={i} className="flex-1 rounded-sm bg-white/30" style={{ height: `${h}%` }} />
+                          <div
+                            key={i}
+                            className="flex-1 rounded-sm bg-white/30"
+                            style={{ height: `${h}%` }}
+                          />
                         ))}
                       </div>
                     </div>
@@ -187,10 +225,16 @@ function HeroSection({ businessHref }: { businessHref: string }) {
               <div className="absolute top-[16%] left-[8%] translate-x-6 translate-y-2 rotate-[-2deg] z-20 bg-white rounded-2xl p-4 shadow-2xl w-48 border border-slate-100">
                 <div className="flex items-center gap-2 mb-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span className="text-xs font-semibold text-slate-900">Quote Accepted</span>
+                  <span className="text-xs font-semibold text-slate-900">
+                    Quote Accepted
+                  </span>
                 </div>
-                <p className="text-xs text-slate-500">Hair styling — full set</p>
-                <p className="text-lg font-bold text-slate-900 mt-1">R 850.00</p>
+                <p className="text-xs text-slate-500">
+                  Hair styling — full set
+                </p>
+                <p className="text-lg font-bold text-slate-900 mt-1">
+                  R 850.00
+                </p>
                 <div className="mt-2 h-1 rounded-full bg-emerald-100 overflow-hidden">
                   <div className="h-full w-full bg-emerald-400 rounded-full" />
                 </div>
@@ -200,11 +244,19 @@ function HeroSection({ businessHref }: { businessHref: string }) {
               <div className="absolute top-[8%] right-[6%] -translate-x-6 rotate-[1.5deg] z-10 bg-white rounded-2xl p-4 shadow-2xl w-52 border border-slate-100">
                 <div className="flex items-center gap-2 mb-2">
                   <Shield className="w-4 h-4 text-primary shrink-0" />
-                  <span className="text-xs font-semibold text-slate-900">Payment Secured</span>
+                  <span className="text-xs font-semibold text-slate-900">
+                    Payment Secured
+                  </span>
                 </div>
-                <p className="text-xs text-slate-500">Held by TradeSafe escrow</p>
-                <p className="text-lg font-bold text-primary mt-1">R 2,400.00</p>
-                <p className="text-[10px] text-slate-400 mt-1">Released on delivery ✓</p>
+                <p className="text-xs text-slate-500">
+                  Held by TradeSafe escrow
+                </p>
+                <p className="text-lg font-bold text-primary mt-1">
+                  R 2,400.00
+                </p>
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Released on delivery ✓
+                </p>
               </div>
 
               {/* Chat message — lower left, shifted inward */}
@@ -213,28 +265,46 @@ function HeroSection({ businessHref }: { businessHref: string }) {
                   <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                     <MessageSquare className="w-3 h-3 text-primary" />
                   </div>
-                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">New message</span>
+                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wide">
+                    New message
+                  </span>
                 </div>
                 <p className="text-xs text-slate-700 leading-relaxed">
-                  &ldquo;Can you send me a quote for a full set and eyebrows?&rdquo;
+                  &ldquo;Can you send me a quote for a full set and
+                  eyebrows?&rdquo;
                 </p>
                 <div className="mt-3 flex gap-2">
-                  <div className="rounded-lg bg-primary px-2.5 py-1 text-[10px] font-medium text-white">Reply</div>
-                  <div className="rounded-lg bg-slate-100 px-2.5 py-1 text-[10px] font-medium text-slate-600">Send Quote</div>
+                  <div className="rounded-lg bg-primary px-2.5 py-1 text-[10px] font-medium text-white">
+                    Reply
+                  </div>
+                  <div className="rounded-lg bg-slate-100 px-2.5 py-1 text-[10px] font-medium text-slate-600">
+                    Send Quote
+                  </div>
                 </div>
               </div>
 
               {/* Revenue stat — lower right, shifted inward */}
               <div
                 className="absolute bottom-[16%] right-[8%] -translate-x-6 -translate-y-2 rotate-[-1.5deg] z-20 rounded-2xl p-4 shadow-2xl w-44 overflow-hidden"
-                style={{ background: "linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #3b82f6 100%)" }}
+                style={{
+                  background:
+                    "linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #3b82f6 100%)",
+                }}
               >
-                <p className="text-xs text-blue-200 mb-1 font-medium">This month</p>
-                <p className="text-2xl font-extrabold text-white tracking-tight">R 12,450</p>
+                <p className="text-xs text-blue-200 mb-1 font-medium">
+                  This month
+                </p>
+                <p className="text-2xl font-extrabold text-white tracking-tight">
+                  R 12,450
+                </p>
                 <p className="text-xs text-blue-200 mt-1">from 8 orders</p>
                 <div className="mt-3 flex gap-0.5 items-end h-6">
                   {[40, 60, 45, 80, 65, 90, 75].map((h, i) => (
-                    <div key={i} className="flex-1 rounded-sm bg-white/30" style={{ height: `${h}%` }} />
+                    <div
+                      key={i}
+                      className="flex-1 rounded-sm bg-white/30"
+                      style={{ height: `${h}%` }}
+                    />
                   ))}
                 </div>
               </div>
@@ -258,11 +328,17 @@ function WhySellSection() {
         "Your customer pays upfront. TradeSafe holds the money securely until you both confirm the deal is done. No fake payment screenshots. No chasing invoices. No chargebacks.",
       extra: (
         <div className="flex flex-wrap items-center gap-2 mt-5 text-xs text-slate-400">
-          <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-600">Customer pays</span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-600">
+            Customer pays
+          </span>
           <ArrowRight className="w-3 h-3 shrink-0" />
-          <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-600">Funds held</span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-600">
+            Funds held
+          </span>
           <ArrowRight className="w-3 h-3 shrink-0" />
-          <span className="rounded-full bg-emerald-100 px-3 py-1 font-medium text-emerald-700">You get paid</span>
+          <span className="rounded-full bg-emerald-100 px-3 py-1 font-medium text-emerald-700">
+            You get paid
+          </span>
         </div>
       ),
     },
@@ -333,7 +409,9 @@ function WhySellSection() {
               <h3 className="text-base font-semibold text-slate-900 mb-2 leading-snug">
                 {b.title}
               </h3>
-              <p className="text-sm text-slate-500 leading-relaxed">{b.description}</p>
+              <p className="text-sm text-slate-500 leading-relaxed">
+                {b.description}
+              </p>
               {b.extra}
             </div>
           ))}
@@ -375,8 +453,7 @@ function ForCustomersSection() {
             For customers
           </p>
           <h2 className="font-sans text-4xl sm:text-5xl font-bold text-slate-900 tracking-tight leading-tight mb-4">
-            Buy local.{" "}
-            <span className="text-slate-400">Buy protected.</span>
+            Buy local. <span className="text-slate-400">Buy protected.</span>
           </h2>
           <p className="text-lg text-slate-500">
             Survex protects buyers and sellers equally.
@@ -395,13 +472,20 @@ function ForCustomersSection() {
               <h3 className="text-base font-semibold text-slate-900 mb-2 leading-snug">
                 {p.title}
               </h3>
-              <p className="text-sm text-slate-500 leading-relaxed">{p.description}</p>
+              <p className="text-sm text-slate-500 leading-relaxed">
+                {p.description}
+              </p>
             </div>
           ))}
         </div>
 
         <div className="mt-10 flex justify-center">
-          <Button asChild size="lg" variant="outline" className="rounded-full px-8 text-base font-semibold border-slate-300 hover:border-primary hover:text-primary transition-colors">
+          <Button
+            asChild
+            size="lg"
+            variant="outline"
+            className="rounded-full px-8 text-base font-semibold border-slate-300 hover:border-primary hover:text-primary transition-colors"
+          >
             <Link href="/browse">Browse businesses near you →</Link>
           </Button>
         </div>
@@ -417,22 +501,26 @@ function HowItWorksSection() {
     {
       number: "01",
       title: "List",
-      description: "Add your products or services in minutes. No technical skills needed.",
+      description:
+        "Add your products or services in minutes. No technical skills needed.",
     },
     {
       number: "02",
       title: "Connect",
-      description: "Chat with customers and send quotes directly in the conversation.",
+      description:
+        "Chat with customers and send quotes directly in the conversation.",
     },
     {
       number: "03",
       title: "Get paid",
-      description: "Customer pays into secure escrow. Released to you on delivery confirmation.",
+      description:
+        "Customer pays into secure escrow. Released to you on delivery confirmation.",
     },
     {
       number: "04",
       title: "Grow",
-      description: "Track your sales, revenue, and customer activity from your dashboard.",
+      description:
+        "Track your sales, revenue, and customer activity from your dashboard.",
     },
   ];
 
@@ -457,7 +545,10 @@ function HowItWorksSection() {
           />
 
           {steps.map((step, i) => (
-            <div key={step.number} className="relative flex flex-col items-center text-center group">
+            <div
+              key={step.number}
+              className="relative flex flex-col items-center text-center group"
+            >
               <div className="relative z-10 mb-6">
                 <div className="w-14 h-14 rounded-full border-2 border-slate-200 bg-white flex items-center justify-center text-sm font-bold text-slate-400 group-hover:border-primary group-hover:text-primary transition-colors shadow-sm">
                   {step.number}
@@ -466,7 +557,9 @@ function HowItWorksSection() {
                   <div className="lg:hidden absolute top-1/2 left-full w-8 h-px bg-slate-200 -translate-y-1/2" />
                 )}
               </div>
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">{step.title}</h3>
+              <h3 className="text-lg font-semibold text-slate-900 mb-2">
+                {step.title}
+              </h3>
               <p className="text-sm text-slate-500 leading-relaxed max-w-[180px]">
                 {step.description}
               </p>
@@ -482,7 +575,10 @@ function HowItWorksSection() {
 
 function FoundingSellerSection({ businessHref }: { businessHref: string }) {
   return (
-    <section style={{ backgroundColor: "#0f1729" }} className="relative py-24 overflow-hidden">
+    <section
+      style={{ backgroundColor: "#0f1729" }}
+      className="relative py-24 overflow-hidden"
+    >
       {/* Amber radial glow */}
       <div
         aria-hidden="true"
@@ -505,7 +601,6 @@ function FoundingSellerSection({ businessHref }: { businessHref: string }) {
 
       <div className="relative max-w-3xl mx-auto px-4 text-center">
         <div className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 border border-amber-400/30 px-5 py-2 text-sm font-semibold text-amber-300 mb-8">
-          <span className="text-amber-400">⚡</span>
           Founding Seller Programme
         </div>
 
@@ -517,14 +612,15 @@ function FoundingSellerSection({ businessHref }: { businessHref: string }) {
         </h2>
 
         <p className="text-lg text-slate-300 mb-6 leading-relaxed max-w-xl mx-auto">
-          Survex is building South Africa&apos;s SME marketplace. The first businesses to join
-          will help shape the platform — and receive benefits that won&apos;t be available later.
+          Survex is building South Africa&apos;s SME marketplace. The first
+          businesses to join will help shape the platform — and receive benefits
+          that won&apos;t be available later.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center mb-10">
           {[
-            "🤖 Early access to AI business improvement tools",
-            "📣 Priority marketing exposure on the platform",
+            "Early access to AI business improvement tools",
+            "Priority marketing exposure on the platform",
           ].map((item) => (
             <div
               key={item}
@@ -577,7 +673,8 @@ function FooterSection({
           Ready to list your business?
         </h2>
         <p className="text-slate-400 mb-10 text-lg max-w-md mx-auto">
-          Join Survex — South Africa&apos;s marketplace built for small businesses.
+          Join Survex — South Africa&apos;s marketplace built for small
+          businesses.
         </p>
         <div className="flex flex-wrap justify-center gap-4">
           <Button
@@ -601,15 +698,41 @@ function FooterSection({
       {/* Footer bar */}
       <div className="max-w-7xl mx-auto px-4 py-8 flex flex-col sm:flex-row justify-between items-center gap-6 text-sm text-slate-500">
         <div className="flex items-center gap-2">
-          <Image src="/survex_logo.png" alt="Survex" width={80} height={24} className="h-6 w-auto brightness-0 invert opacity-70" />
+          <Image
+            src="/survex_logo.png"
+            alt="Survex"
+            width={80}
+            height={24}
+            className="h-6 w-auto brightness-0 invert opacity-70"
+          />
         </div>
         <p>© 2026 Survex. Built for South African small businesses.</p>
         <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
           <div className="flex gap-6">
-            <Link href="/browse" className="hover:text-slate-300 transition-colors">Browse</Link>
-            <Link href="/terms" className="hover:text-slate-300 transition-colors">Terms</Link>
-            <Link href="/privacy-policy" className="hover:text-slate-300 transition-colors">Privacy Policy</Link>
-            <Link href="/cookie-policy" className="hover:text-slate-300 transition-colors">Cookie Policy</Link>
+            <Link
+              href="/browse"
+              className="hover:text-slate-300 transition-colors"
+            >
+              Browse
+            </Link>
+            <Link
+              href="/terms"
+              className="hover:text-slate-300 transition-colors"
+            >
+              Terms
+            </Link>
+            <Link
+              href="/privacy-policy"
+              className="hover:text-slate-300 transition-colors"
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              href="/cookie-policy"
+              className="hover:text-slate-300 transition-colors"
+            >
+              Cookie Policy
+            </Link>
           </div>
           <div className="flex items-center gap-3">
             {socialLinks.map(({ name, href, Icon }) => (
@@ -681,7 +804,11 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen">
-      <MarketingNav isAuthenticated={Boolean(user)} showCart={isCustomer} cartCount={cartCount} />
+      <MarketingNav
+        isAuthenticated={Boolean(user)}
+        showCart={isCustomer}
+        cartCount={cartCount}
+      />
       <HeroSection businessHref={businessHref} />
       <WhySellSection />
       <ForCustomersSection />
