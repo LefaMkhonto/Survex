@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -184,11 +185,13 @@ export default function AddToCartButton({
 
           <div className="space-y-4">
             {imageUrl && (
-              <div className="overflow-hidden rounded-lg bg-slate-100">
-                <img
+              <div className="relative h-64 overflow-hidden rounded-lg bg-slate-100">
+                <Image
                   src={imageUrl}
                   alt={listingTitle || "Product"}
-                  className="h-64 w-full object-cover"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 700px"
+                  className="object-cover"
                 />
               </div>
             )}

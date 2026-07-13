@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { ChevronLeft, ChevronRight, X, Images } from "lucide-react";
 
 interface ImageCarouselProps {
@@ -16,8 +17,15 @@ export default function ImageCarousel({ imageUrls, title }: ImageCarouselProps) 
 
   if (imageUrls.length === 1) {
     return (
-      <div className="mb-6 overflow-hidden rounded-xl bg-slate-100 h-72">
-        <img src={imageUrls[0]} alt={title} className="w-full h-full object-cover" />
+      <div className="relative mb-6 overflow-hidden rounded-xl bg-slate-100 h-72">
+        <Image
+          src={imageUrls[0]}
+          alt={title}
+          fill
+          sizes="(max-width: 768px) 100vw, 700px"
+          className="object-cover"
+          priority
+        />
       </div>
     );
   }
@@ -32,10 +40,13 @@ export default function ImageCarousel({ imageUrls, title }: ImageCarouselProps) 
     <div className="mb-6">
       {/* Mobile: single-image carousel */}
       <div className="md:hidden relative overflow-hidden rounded-xl bg-slate-100 h-72">
-        <img
+        <Image
           src={imageUrls[currentIndex]}
           alt={`${title} ${currentIndex + 1}`}
-          className="w-full h-full object-cover"
+          fill
+          sizes="100vw"
+          className="object-cover"
+          priority={currentIndex === 0}
         />
 
         <button
@@ -71,11 +82,14 @@ export default function ImageCarousel({ imageUrls, title }: ImageCarouselProps) 
       {/* Desktop: Airbnb-style mosaic */}
       <div className="hidden md:flex gap-2 h-[420px] relative overflow-hidden rounded-xl">
         {/* Main large image — left half */}
-        <div className="flex-1 overflow-hidden bg-slate-100">
-          <img
+        <div className="relative flex-1 overflow-hidden bg-slate-100">
+          <Image
             src={imageUrls[0]}
             alt={`${title} 1`}
-            className="w-full h-full object-cover"
+            fill
+            sizes="(max-width: 1024px) 50vw, 500px"
+            className="object-cover"
+            priority
           />
         </div>
 
@@ -90,11 +104,13 @@ export default function ImageCarousel({ imageUrls, title }: ImageCarouselProps) 
             }}
           >
             {previewImages.map((url, i) => (
-              <div key={`${url}-${i}`} className="overflow-hidden bg-slate-100">
-                <img
+              <div key={`${url}-${i}`} className="relative overflow-hidden bg-slate-100">
+                <Image
                   src={url}
                   alt={`${title} ${i + 2}`}
-                  className="w-full h-full object-cover"
+                  fill
+                  sizes="(max-width: 1024px) 25vw, 250px"
+                  className="object-cover"
                 />
               </div>
             ))}
@@ -135,11 +151,13 @@ export default function ImageCarousel({ imageUrls, title }: ImageCarouselProps) 
             {/* All images grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {imageUrls.map((url, i) => (
-                <div key={`${url}-lightbox-${i}`} className="overflow-hidden rounded-xl bg-slate-800 aspect-video">
-                  <img
+                <div key={`${url}-lightbox-${i}`} className="relative overflow-hidden rounded-xl bg-slate-800 aspect-video">
+                  <Image
                     src={url}
                     alt={`${title} ${i + 1}`}
-                    className="w-full h-full object-cover"
+                    fill
+                    sizes="(max-width: 640px) 100vw, 50vw"
+                    className="object-cover"
                   />
                 </div>
               ))}

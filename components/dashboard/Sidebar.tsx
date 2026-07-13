@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   Home, ShoppingBag, ShoppingCart, Search, Settings,
@@ -66,11 +67,13 @@ export default function Sidebar({
         </Link>
         <div className="flex items-center gap-3">
           {logoUrl ? (
-            <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-100 shrink-0">
-              <img
+            <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-slate-100 shrink-0">
+              <Image
                 src={logoUrl}
                 alt={businessName ?? "Logo"}
-                className="w-full h-full object-cover"
+                fill
+                sizes="40px"
+                className="object-cover"
               />
             </div>
           ) : (

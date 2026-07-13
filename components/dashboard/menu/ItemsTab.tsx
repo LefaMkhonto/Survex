@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -230,11 +231,13 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
                   <TableRow key={listing.id}>
                     <TableCell>
                       {listing.image_url ? (
-                        <div className="w-12 h-12 rounded-lg overflow-hidden bg-slate-100">
-                          <img
+                        <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-slate-100">
+                          <Image
                             src={listing.image_url}
                             alt={listing.title}
-                            className="w-full h-full object-cover"
+                            fill
+                            sizes="48px"
+                            className="object-cover"
                           />
                         </div>
                       ) : (

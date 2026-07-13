@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import StartServiceConversationButton from "@/components/browse/StartServiceConversationButton";
 import AddToCartButton from "@/components/browse/AddToCartButton";
 import { trackListingView } from "@/actions/track-listing-view";
@@ -6,7 +7,12 @@ import { cookies } from "next/headers";
 import MarketingNav from "@/components/common/MarketingNav";
 import Footer from "@/components/common/Footer";
 import ImageCarousel from "@/components/browse/ImageCarousel";
+import JsonLd from "@/components/common/JsonLd";
 import { Star } from "lucide-react";
+import { db } from "@/src/db";
+import { businesses, listing } from "@/src/db/schema";
+import { eq } from "drizzle-orm";
+import { getPublicUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
 
 type ListingDetailResponse = {
   business: {
@@ -65,6 +71,63 @@ const resolvePreferredPriceValue = (
   return 0;
 };
 
+const truncate = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  try {
+    const { businessId, listingId } = await params;
+
+    const listingItem = await db.query.listing.findFirst({
+      where: eq(listing.id, listingId),
+    });
+
+    if (!listingItem || listingItem.business_id !== businessId) {
+      return { title: "Listing not found" };
+    }
+
+    const business = await db.query.businesses.findFirst({
+      where: eq(businesses.id, businessId),
+    });
+
+    if (!business) {
+      return { title: "Listing not found" };
+    }
+
+    const title = `${listingItem.title} — ${business.name}`;
+    const description = listingItem.description
+      ? truncate(listingItem.description, 160)
+      : `${listingItem.title} from ${business.name} on Survex — escrow-protected payments.`;
+
+    const imagesArray = Array.isArray(listingItem.images) ? listingItem.images : [];
+    const imageRef = imagesArray[0] || listingItem.image_url;
+    const ogImage = imageRef
+      ? getPublicUrlForBucketFile({
+          bucket: STORAGE_BUCKETS.listingImages,
+          filePathOrUrl: imageRef,
+        })
+      : "";
+
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        images: ogImage ? [ogImage] : undefined,
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: ogImage ? [ogImage] : undefined,
+      },
+    };
+  } catch {
+    return { title: "Browse listing" };
+  }
+}
+
 export default async function ListingDetailPage({ params }: Params) {
   const { businessId, listingId } = await params;
 
@@ -112,6 +175,25 @@ export default async function ListingDetailPage({ params }: Params) {
   const imageUrls = Array.isArray(listingItem.image_urls)
     ? listingItem.image_urls
     : [];
+
+  const rawListingRow = await db.query.listing.findFirst({
+    where: eq(listing.id, listingId),
+    columns: { images: true, image_url: true },
+  });
+  const rawImageRefs = rawListingRow
+    ? [
+        ...new Set(
+          [
+            ...(Array.isArray(rawListingRow.images) ? rawListingRow.images : []),
+            ...(rawListingRow.image_url ? [rawListingRow.image_url] : []),
+          ].filter(Boolean),
+        ),
+      ]
+    : [];
+  const publicImageUrls = rawImageRefs.map((ref) =>
+    getPublicUrlForBucketFile({ bucket: STORAGE_BUCKETS.listingImages, filePathOrUrl: ref }),
+  );
+
   const preferredProductPrice = resolvePreferredPriceValue(
     listingItem.price,
     listingItem.base_price,
@@ -120,6 +202,57 @@ export default async function ListingDetailPage({ params }: Params) {
   return (
     <div className="min-h-screen bg-white">
       <MarketingNav />
+
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: "https://survex.co.za/" },
+            { "@type": "ListItem", position: 2, name: "Browse", item: "https://survex.co.za/browse" },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: business.name,
+              item: `https://survex.co.za/browse/${businessId}`,
+            },
+            {
+              "@type": "ListItem",
+              position: 4,
+              name: listingItem.title,
+              item: `https://survex.co.za/browse/${businessId}/listing/${listingId}`,
+            },
+          ],
+        }}
+      />
+      {!isService && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: listingItem.title,
+            description: listingItem.description || undefined,
+            image: publicImageUrls.length > 0 ? publicImageUrls : undefined,
+            offers: {
+              "@type": "Offer",
+              priceCurrency: "ZAR",
+              price: preferredProductPrice,
+              availability: listingItem.availability
+                ? "https://schema.org/InStock"
+                : "https://schema.org/OutOfStock",
+            },
+            ...(listingItem.review_count > 0 && listingItem.avg_rating !== null
+              ? {
+                  aggregateRating: {
+                    "@type": "AggregateRating",
+                    ratingValue: listingItem.avg_rating,
+                    reviewCount: listingItem.review_count,
+                  },
+                }
+              : {}),
+          }}
+        />
+      )}
 
       {/* Breadcrumb */}
       <div className="border-b border-slate-200 bg-white">

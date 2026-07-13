@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -29,11 +30,13 @@ export default function ItemCard({
       <CardContent className="p-4">
         <div className="flex gap-4">
           {imageUrl && (
-            <div className="w-16 h-16 rounded-lg overflow-hidden bg-slate-100 shrink-0">
-              <img
+            <div className="relative w-16 h-16 rounded-lg overflow-hidden bg-slate-100 shrink-0">
+              <Image
                 src={imageUrl}
                 alt={title}
-                className="w-full h-full object-cover"
+                fill
+                sizes="64px"
+                className="object-cover"
               />
             </div>
           )}

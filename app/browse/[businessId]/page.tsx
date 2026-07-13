@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { cookies } from "next/headers";
+import type { Metadata } from "next";
 import { Store, MapPin, Truck, PackageCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import StartServiceConversationButton from "@/components/browse/StartServiceConversationButton";
@@ -11,6 +13,11 @@ import BusinessPageNav, {
 import { Button } from "@/components/ui/button";
 import MarketingNav from "@/components/common/MarketingNav";
 import Footer from "@/components/common/Footer";
+import JsonLd from "@/components/common/JsonLd";
+import { db } from "@/src/db";
+import { businesses, categories, reviews } from "@/src/db/schema";
+import { avg, count, eq } from "drizzle-orm";
+import { getPublicUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
 
 type ListingCard = {
   id: string;
@@ -77,11 +84,13 @@ function ListingCardUI({
   return (
     <article className="group rounded-2xl border border-slate-200 bg-white overflow-hidden hover:border-slate-300 hover:shadow-md transition-all duration-200">
       {item.image_urls?.[0] ? (
-        <div className="overflow-hidden bg-slate-100 h-44">
-          <img
+        <div className="relative overflow-hidden bg-slate-100 h-44">
+          <Image
             src={item.image_urls[0]}
             alt={item.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
         </div>
       ) : (
@@ -171,6 +180,69 @@ function DeliveryInfo({ business }: { business: BusinessData }) {
   );
 }
 
+// ── Metadata ─────────────────────────────────────────────────────────────────
+
+const truncate = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  try {
+    const { businessId } = await params;
+    const business = await db.query.businesses.findFirst({
+      where: eq(businesses.id, businessId),
+    });
+
+    if (!business) {
+      return { title: "Business not found" };
+    }
+
+    const categoryValues = Array.isArray(business.category) ? business.category : [];
+    const categoryRows =
+      categoryValues.length > 0
+        ? await db.query.categories.findMany({ columns: { value: true, label: true } })
+        : [];
+    const categoryLabelMap = new Map(categoryRows.map((r) => [r.value, r.label]));
+    const categoryLabels = categoryValues.map((v) => categoryLabelMap.get(v) ?? v);
+
+    const locationParts = [business.suburb, business.city, business.province].filter(
+      Boolean,
+    );
+    const titleParts = [business.name, categoryLabels[0], locationParts[0]].filter(
+      Boolean,
+    );
+    const title = titleParts.join(" — ");
+    const description = business.description
+      ? truncate(business.description, 160)
+      : `${business.name} on Survex — browse products and services with escrow-protected payments.`;
+
+    const imageRef = business.header_image || business.logo_url;
+    const ogImage = imageRef
+      ? getPublicUrlForBucketFile({
+          bucket: STORAGE_BUCKETS.businessImages,
+          filePathOrUrl: imageRef,
+        })
+      : "";
+
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        images: ogImage ? [ogImage] : undefined,
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: ogImage ? [ogImage] : undefined,
+      },
+    };
+  } catch {
+    return { title: "Browse businesses" };
+  }
+}
+
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function BusinessProfilePage({ params }: Params) {
@@ -198,6 +270,26 @@ export default async function BusinessProfilePage({ params }: Params) {
 
   const { business, sections, serviceListings, productListings, logoUrl, bannerUrl } =
     (await response.json()) as BusinessProfileResponse;
+
+  const [ratingRow] = await db
+    .select({ avgRating: avg(reviews.rating), reviewCount: count(reviews.id) })
+    .from(reviews)
+    .where(eq(reviews.business_id, business.id));
+
+  const rawBusinessRow = await db.query.businesses.findFirst({
+    where: eq(businesses.id, business.id),
+    columns: { header_image: true, logo_url: true },
+  });
+  const publicBusinessImageRef = rawBusinessRow?.header_image || rawBusinessRow?.logo_url;
+  const publicBusinessImageUrl = publicBusinessImageRef
+    ? getPublicUrlForBucketFile({
+        bucket: STORAGE_BUCKETS.businessImages,
+        filePathOrUrl: publicBusinessImageRef,
+      })
+    : undefined;
+
+  const businessAvgRating = ratingRow?.avgRating ? Number(ratingRow.avgRating) : null;
+  const businessReviewCount = ratingRow?.reviewCount ?? 0;
 
   // ── Build content groups by section ──────────────────────────────────────
   const sectionIds = new Set(sections.map((s) => s.id));
@@ -268,13 +360,58 @@ export default async function BusinessProfilePage({ params }: Params) {
     <>
       <MarketingNav />
 
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          name: business.name,
+          description: business.description || undefined,
+          image: publicBusinessImageUrl,
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: business.city || undefined,
+            addressRegion: business.province || undefined,
+            streetAddress: business.suburb || undefined,
+            addressCountry: "ZA",
+          },
+          ...(businessAvgRating !== null && businessReviewCount > 0
+            ? {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: businessAvgRating,
+                  reviewCount: businessReviewCount,
+                },
+              }
+            : {}),
+        }}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: "https://survex.co.za/" },
+            { "@type": "ListItem", position: 2, name: "Browse", item: "https://survex.co.za/browse" },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: business.name,
+              item: `https://survex.co.za/browse/${business.id}`,
+            },
+          ],
+        }}
+      />
+
       {/* ── Banner ── */}
-      <div className="w-full h-48 sm:h-60 lg:h-72 bg-gradient-to-br from-slate-700 to-slate-900 overflow-hidden">
+      <div className="relative w-full h-48 sm:h-60 lg:h-72 bg-gradient-to-br from-slate-700 to-slate-900 overflow-hidden">
         {bannerUrl ? (
-          <img
+          <Image
             src={bannerUrl}
             alt={`${business.name} banner`}
-            className="w-full h-full object-cover"
+            fill
+            sizes="100vw"
+            className="object-cover"
+            priority
           />
         ) : null}
       </div>
@@ -284,12 +421,14 @@ export default async function BusinessProfilePage({ params }: Params) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5">
           <div className="flex items-start gap-4">
             {/* Logo */}
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden shrink-0">
+            <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden shrink-0">
               {logoUrl ? (
-                <img
+                <Image
                   src={logoUrl}
                   alt={`${business.name} logo`}
-                  className="w-full h-full object-cover"
+                  fill
+                  sizes="80px"
+                  className="object-cover"
                 />
               ) : (
                 <div className="w-full h-full bg-primary/10 flex items-center justify-center">

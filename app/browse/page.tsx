@@ -8,6 +8,8 @@ import MarketingNav from "@/components/common/MarketingNav";
 
 export const metadata: Metadata = {
   title: "Browse Businesses",
+  description:
+    "Browse South African small businesses on Survex and shop their products and services, with escrow-protected payments on every order.",
 };
 
 export default async function BrowsePage({
