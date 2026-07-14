@@ -12,15 +12,15 @@ export default function WelcomeSurvexEmail({ name }: WelcomeSurvexEmailProps) {
 
   return (
     <EmailLayout
-      preview="Welcome to Survex — South Africa's escrow-protected marketplace"
+      preview="Welcome to Survex — Built to help South African SME's grow!"
       accent="primary"
     >
       <Text style={title}>Welcome, {name}!</Text>
       <Text style={paragraph}>
-        You're now part of Survex — South Africa's marketplace where
-        every transaction is protected by escrow. Browse services, connect
-        with businesses, and pay with confidence knowing your funds are only
-        released once you're satisfied.
+        You're now part of Survex — South Africa's marketplace where every
+        transaction is protected by escrow. Browse services, connect with
+        businesses, and pay with confidence knowing your funds are only released
+        once you're satisfied.
       </Text>
       <Text style={paragraph}>
         Get started by completing your profile or browsing listings near you.

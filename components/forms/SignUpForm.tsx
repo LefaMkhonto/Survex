@@ -201,7 +201,7 @@ export default function SignUpForm() {
                       />
                     </FormControl>
                     <div className="space-y-1 leading-none flex-1">
-                      <FormLabel className="cursor-pointer text-sm font-normal">
+                      <FormLabel className="block cursor-pointer text-sm font-normal">
                         I accept the{" "}
                         <Link
                           href="/terms"
