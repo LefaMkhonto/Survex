@@ -9,11 +9,12 @@ import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { createToken } from "@/src/graphql/mutations/create-client-token";
 import { sendWelcomeEmail } from "@/lib/email/send-email";
+import { isGoogleOnlyAccount } from "@/lib/supabase/get-auth-providers";
 
 export const signup = async (
   values: z.infer<typeof signupSchema>,
   next?: string,
-): Promise<{ success?: string; error?: string }> => {
+): Promise<{ success?: string; error?: string; googleAccountExists?: boolean }> => {
   const validatedFields = signupSchema.safeParse(values);
 
   if (!validatedFields.success) {
@@ -39,6 +40,12 @@ export const signup = async (
     });
 
     if (existingUser) {
+      if (await isGoogleOnlyAccount(Email.toLowerCase())) {
+        return {
+          error: "This email already has an account via Google. Please log in with Google instead.",
+          googleAccountExists: true,
+        };
+      }
       return { error: "Email already in use!" };
     }
 

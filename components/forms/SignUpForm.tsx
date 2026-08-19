@@ -13,6 +13,14 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -34,6 +42,7 @@ export default function SignUpForm() {
   const [error, setError] = useState<string | undefined>("");
   const [success, setSuccess] = useState<string | undefined>("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showGoogleDialog, setShowGoogleDialog] = useState(false);
 
   const form = useForm<z.infer<typeof signupSchema>>({
     resolver: zodResolver(signupSchema),
@@ -54,7 +63,9 @@ export default function SignUpForm() {
     startTransition(async () => {
       const data = await signup(values, searchParams.get("next") ?? undefined);
 
-      if (data.error) {
+      if (data.googleAccountExists) {
+        setShowGoogleDialog(true);
+      } else if (data.error) {
         setError(data.error);
       } else if (data.success) {
         setSuccess(data.success);
@@ -292,6 +303,29 @@ export default function SignUpForm() {
           </Form>
         </CardContent>
       </Card>
+
+      <Dialog open={showGoogleDialog} onOpenChange={setShowGoogleDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>You already have an account</DialogTitle>
+            <DialogDescription>
+              This email is already registered with Google. Please log in
+              using the &quot;Continue with Google&quot; button instead of
+              creating a new account.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              className="w-full gap-2"
+              disabled={isGooglePending}
+              onClick={() => startGoogleTransition(() => signInWithGoogle(searchParams.get("next") ?? undefined))}
+            >
+              {isGooglePending ? "Redirecting..." : "Continue with Google"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

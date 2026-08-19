@@ -5,10 +5,11 @@ import { loginSchema } from "@/validation/login";
 import { createClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { isGoogleOnlyAccount } from "@/lib/supabase/get-auth-providers";
 
 export const validateLogin = async (
   values: z.infer<typeof loginSchema>,
-): Promise<{ success?: boolean; error?: string }> => {
+): Promise<{ success?: boolean; error?: string; googleAccountExists?: boolean }> => {
   const validatedFields = loginSchema.safeParse(values);
 
   if (!validatedFields.success) {
@@ -30,6 +31,12 @@ export const validateLogin = async (
         return { error: "Please verify your email before logging in" };
       }
       if (error.message.includes("Invalid login credentials")) {
+        if (await isGoogleOnlyAccount(Email.toLowerCase())) {
+          return {
+            error: "This account uses Google sign-in. Please log in with Google instead.",
+            googleAccountExists: true,
+          };
+        }
         return { error: "Invalid email or password" };
       }
       return { error: "Invalid credentials" };

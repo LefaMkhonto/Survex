@@ -12,6 +12,14 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -32,6 +40,7 @@ export default function LoginForm() {
   const [error, setError] = useState<string | undefined>("");
   const [success, setSuccess] = useState<string | undefined>("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showGoogleDialog, setShowGoogleDialog] = useState(false);
 
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -52,6 +61,8 @@ export default function LoginForm() {
         setSuccess("Login successful");
         const next = searchParams.get("next");
         router.push(next || "/");
+      } else if (validationResponse.googleAccountExists) {
+        setShowGoogleDialog(true);
       } else {
         setError(validationResponse.error);
       }
@@ -199,6 +210,29 @@ export default function LoginForm() {
         </Form>
         </CardContent>
       </Card>
+
+      <Dialog open={showGoogleDialog} onOpenChange={setShowGoogleDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>You already have an account</DialogTitle>
+            <DialogDescription>
+              This account was created with Google. Please log in using the
+              &quot;Continue with Google&quot; button instead of your
+              password.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              className="w-full gap-2"
+              disabled={isGooglePending}
+              onClick={() => startGoogleTransition(() => signInWithGoogle(searchParams.get("next") ?? undefined))}
+            >
+              {isGooglePending ? "Redirecting..." : "Continue with Google"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
