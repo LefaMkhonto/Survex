@@ -5,7 +5,7 @@ export interface TransactionFees {
   tradeSafeFixedFee: number; // R5.00
   paymentProcessingFee: number; // 2.5% of milestone amount
   vatOnFees: number; // 15% of (fixed fee + payment fee)
-  platformFee: number; // 7.5% of milestone amount
+  platformFee: number; // 2.5% of milestone amount
   totalPayable: number; // Sum of all
 }
 
@@ -16,7 +16,7 @@ export interface TransactionFees {
  * - TradeSafe fixed fee: R5.00
  * - Payment processing fee: 2.5% of milestone amount
  * - VAT on fees: 15% of (fixed fee + payment fee)
- * - Platform fee: 7.5% of milestone amount
+ * - Platform fee: 2.5% of milestone amount
  * - Total payable: milestone amount + all fees
  * 
  * @param milestoneAmount The original milestone amount in ZAR
@@ -35,8 +35,8 @@ export function calculateTransactionFees(milestoneAmount: number): TransactionFe
   const feesBeforeVat = addCurrency(tradeSafeFixedFee, paymentProcessingFee);
   const vatOnFees = percentageOf(feesBeforeVat, 15);
 
-  // Platform protection fee: 7.5% of milestone amount
-  const platformFee = percentageOf(milestone, 7.5);
+  // Platform protection fee: 2.5% of milestone amount
+  const platformFee = percentageOf(milestone, 2.5);
 
   // Total payable: milestone + all fees
   const totalFees = addCurrency(

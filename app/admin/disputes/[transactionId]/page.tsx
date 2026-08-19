@@ -274,7 +274,7 @@ export default function AdminDisputeDetailPage() {
                   <span>R{fmt(feeBreakdown.vatOnFees)}</span>
                 </div>
                 <div className="flex justify-between text-slate-500 text-xs">
-                  <span>Platform protection fee (7.5%)</span>
+                  <span>Platform protection fee (2.5%)</span>
                   <span>R{fmt(feeBreakdown.platformFee)}</span>
                 </div>
                 <div className="flex justify-between font-semibold text-slate-900 border-t pt-2">

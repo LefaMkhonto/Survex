@@ -482,7 +482,7 @@ export default function TermsPage() {
             </Clause>
             <Clause n="9.5">
               <strong>Commission.</strong> Survex charges Sellers a Commission of{" "}
-              <strong>[X]%</strong> of the GMV of each completed Transaction. The Commission, together
+              <strong>2.5%</strong> of the GMV of each completed Transaction. The Commission, together
               with any applicable TradeSafe escrow fees and payment gateway fees, is disclosed to the
               Seller at checkout and deducted from the proceeds disbursed by TradeSafe. Commission
               rates may be updated with reasonable notice as per Section 20.

@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   BarChart2,
   Instagram,
+  Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
@@ -361,9 +362,17 @@ function WhySellSection() {
     {
       icon: Percent,
       label: "Pricing",
-      title: "7.5% commission only — nothing until you sell",
+      title: "2.5% commission only — nothing until you sell",
       description:
         "Pay when you make a sale. Nothing when you don't. No subscription, no setup fee, no hidden costs. Your risk stays at zero.",
+      extra: null,
+    },
+    {
+      icon: Users,
+      label: "Reach",
+      title: "Get access to new customers — not just your existing ones",
+      description:
+        "Your profile is discoverable to everyone browsing Survex. Show up in front of local customers actively looking for what you sell, beyond who already knows your business.",
       extra: null,
     },
     {

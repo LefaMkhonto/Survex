@@ -306,7 +306,7 @@ export default async function CustomerCartPage() {
                 <span>R{fees.vatOnFees.toFixed(2)}</span>
               </div>
               <div className="flex items-center justify-between text-slate-500">
-                <span>Platform fee (7.5%)</span>
+                <span>Platform fee (2.5%)</span>
                 <span>R{fees.platformFee.toFixed(2)}</span>
               </div>
               <div className="border-t pt-3 mt-1">

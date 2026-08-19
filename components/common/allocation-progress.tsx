@@ -730,7 +730,7 @@ function AllocationCard({
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg bg-background px-3 py-2">
               <span className="text-muted-foreground">
-                Platform / service fee (7.5%)
+                Platform / service fee (2.5%)
               </span>
               <span className="font-medium text-foreground">
                 {formatCurrency(feeSummary.platformFee.toFixed(2))}

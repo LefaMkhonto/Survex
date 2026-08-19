@@ -46,7 +46,7 @@ export function FeeBreakdown({ milestoneAmount }: FeeBreakdownProps) {
             <span>{formatCurrency(fees.vatOnFees)}</span>
           </div>
           <div className="flex justify-between">
-            <span>Platform Fee (7.5%):</span>
+            <span>Platform Fee (2.5%):</span>
             <span>{formatCurrency(fees.platformFee)}</span>
           </div>
         </div>
