@@ -1,11 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Search, AlertCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Search, AlertCircle, MapPin } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 import Footer from "@/components/common/Footer";
+import { reverseGeocode } from "@/lib/reverse-geocode";
 
 interface BrowsePageClientProps {
   initialQuery: string;
@@ -22,6 +30,9 @@ interface Business {
   categoryLabels?: string[];
   description: string;
   logo_url: string;
+  city?: string;
+  suburb?: string;
+  province?: string;
 }
 
 interface BusinessesResponse {
@@ -115,6 +126,13 @@ export default function BrowsePageClient({
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
 
+  const [nearMeActive, setNearMeActive] = useState(false);
+  const [resolvedLocation, setResolvedLocation] = useState("");
+  const [locationStatus, setLocationStatus] = useState<
+    "idle" | "locating" | "denied" | "unsupported" | "error"
+  >("idle");
+  const [manualLocation, setManualLocation] = useState("");
+
   useEffect(() => {
     let isMounted = true;
 
@@ -163,6 +181,93 @@ export default function BrowsePageClient({
     };
   }, [initialQuery]);
 
+  const manualLocationOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+
+    for (const business of businessesForDisplay) {
+      for (const value of [business.suburb, business.city]) {
+        if (!value) continue;
+        const trimmed = value.trim();
+        if (!trimmed) continue;
+        const key = trimmed.toLowerCase();
+        if (!seen.has(key)) {
+          seen.set(key, trimmed);
+        }
+      }
+    }
+
+    return Array.from(seen.values()).sort((a, b) =>
+      a.localeCompare(b, undefined, { sensitivity: "base" }),
+    );
+  }, [businessesForDisplay]);
+
+  const handleNearMeClick = () => {
+    if (nearMeActive) {
+      setNearMeActive(false);
+      setLocationStatus("idle");
+      setResolvedLocation("");
+      setManualLocation("");
+      return;
+    }
+
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocationStatus("unsupported");
+      setNearMeActive(true);
+      return;
+    }
+
+    setLocationStatus("locating");
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        const result = await reverseGeocode(latitude, longitude);
+
+        if (!result) {
+          // Keep the filter active so the manual area picker below can actually
+          // filter — otherwise it renders but selecting an area does nothing.
+          setNearMeActive(true);
+          setLocationStatus("error");
+          return;
+        }
+
+        setResolvedLocation(result.suburb || result.city);
+        setLocationStatus("idle");
+        setNearMeActive(true);
+      },
+      () => {
+        setLocationStatus("denied");
+        setNearMeActive(true);
+      },
+      { timeout: 10000, maximumAge: 300000 },
+    );
+  };
+
+  const handleClearNearMe = () => {
+    setNearMeActive(false);
+    setResolvedLocation("");
+    setManualLocation("");
+    setLocationStatus("idle");
+  };
+
+  // Location matching is a case-insensitive text match on city/suburb, mirroring
+  // the existing name search. True radius/distance search would need latitude and
+  // longitude columns on `businesses` plus a Haversine or PostGIS query — a schema
+  // migration that isn't justified at the current seller count. Revisit when the
+  // seller base is large enough that same-name suburbs across provinces collide.
+  const activeLocation = manualLocation || resolvedLocation;
+
+  const visibleBusinesses =
+    nearMeActive && activeLocation
+      ? businessesForDisplay.filter((b) => {
+          const term = activeLocation.toLowerCase();
+          return (
+            (b.city || "").toLowerCase().includes(term) ||
+            (b.suburb || "").toLowerCase().includes(term)
+          );
+        })
+      : businessesForDisplay;
+
   return (
     <div className="min-h-screen bg-white">
       {!isAuthenticated && (
@@ -195,6 +300,78 @@ export default function BrowsePageClient({
             </div>
             <Button type="submit">Search</Button>
           </form>
+
+          <div className="mb-8 flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant={nearMeActive ? "default" : "outline"}
+                onClick={handleNearMeClick}
+                disabled={locationStatus === "locating"}
+              >
+                <MapPin className="w-4 h-4 mr-1" />
+                {locationStatus === "locating"
+                  ? "Locating…"
+                  : nearMeActive && activeLocation
+                    ? `Near me: ${activeLocation}`
+                    : "Near me"}
+              </Button>
+
+              {nearMeActive && (
+                <Button type="button" variant="ghost" onClick={handleClearNearMe}>
+                  Clear
+                </Button>
+              )}
+            </div>
+
+            {nearMeActive && (
+              <p className="text-xs text-slate-500">
+                Survex uses your location only to show nearby sellers — it
+                isn&apos;t stored.
+              </p>
+            )}
+
+            {locationStatus === "denied" && (
+              <p className="text-sm text-slate-600">
+                Location permission was denied. Pick your area manually
+                instead.
+              </p>
+            )}
+            {locationStatus === "unsupported" && (
+              <p className="text-sm text-slate-600">
+                Your browser doesn&apos;t support location. Pick your area
+                manually instead.
+              </p>
+            )}
+            {locationStatus === "error" && (
+              <p className="text-sm text-slate-600">
+                We couldn&apos;t work out your area. Pick your area manually
+                instead.
+              </p>
+            )}
+
+            {(locationStatus === "denied" ||
+              locationStatus === "unsupported" ||
+              locationStatus === "error") &&
+              (manualLocationOptions.length > 0 ? (
+                <Select value={manualLocation} onValueChange={setManualLocation}>
+                  <SelectTrigger className="w-full sm:w-64">
+                    <SelectValue placeholder="Choose your area" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {manualLocationOptions.map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-sm text-slate-600">
+                  No areas available yet.
+                </p>
+              ))}
+          </div>
         </div>
 
         {isLoading ? (
@@ -208,16 +385,17 @@ export default function BrowsePageClient({
             </h3>
             <p className="text-slate-600">{fetchError}</p>
           </div>
-        ) : businessesForDisplay.length > 0 ? (
+        ) : visibleBusinesses.length > 0 ? (
           <>
             <p className="text-slate-600 mb-6">
-              Found {businessesForDisplay.length} business
-              {businessesForDisplay.length !== 1 ? "es" : ""}
+              Found {visibleBusinesses.length} business
+              {visibleBusinesses.length !== 1 ? "es" : ""}
               {initialQuery && ` matching "${initialQuery}"`}
+              {nearMeActive && activeLocation && ` near ${activeLocation}`}
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {businessesForDisplay.map((business) => (
+              {visibleBusinesses.map((business) => (
                 <BusinessCard
                   key={business.id}
                   id={business.id}
@@ -238,9 +416,11 @@ export default function BrowsePageClient({
               No businesses found
             </h3>
             <p className="text-slate-600">
-              {initialQuery
-                ? "Try searching with different keywords"
-                : "Start by searching for a business"}
+              {nearMeActive && activeLocation
+                ? `No businesses found near ${activeLocation}. Try a different area or clear the location filter.`
+                : initialQuery
+                  ? "Try searching with different keywords"
+                  : "Start by searching for a business"}
             </p>
           </div>
         )}
