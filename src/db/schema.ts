@@ -737,6 +737,17 @@ export const quotes = pgTable("quotes", {
     .default("0.00"), // NEW - requires migration
   notes: text("notes").default(""), // NEW - requires migration
   terms: text("terms").default(""), // NEW - requires migration
+  // Optional booking slot proposed by the seller on the quote.
+  // Distinct from service_milestones.expected_date, which is a display-only
+  // per-milestone target date rather than a booking time.
+  scheduled_start: timestamp("scheduled_start", {
+    withTimezone: true,
+    mode: "string",
+  }),
+  scheduled_end: timestamp("scheduled_end", {
+    withTimezone: true,
+    mode: "string",
+  }),
   accepted_at: timestamp("accepted_at", {
     withTimezone: true,
     mode: "string",
