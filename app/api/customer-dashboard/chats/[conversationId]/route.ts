@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/src/db";
 import {
+  businesses,
   listing,
   quote_line_items,
   quotes,
@@ -121,6 +122,10 @@ export async function GET(
       );
     }
 
+    const businessRecord = await db.query.businesses.findFirst({
+      where: eq(businesses.id, conversation.business_id),
+    });
+
     const listingRecord = await db.query.listing.findFirst({
       where: eq(listing.id, conversation.listing_id),
     });
@@ -227,6 +232,9 @@ export async function GET(
       messages: signedMessages,
       submissions,
       quotes: quoteCards,
+      business: businessRecord
+        ? { name: businessRecord.name, city: businessRecord.city, suburb: businessRecord.suburb }
+        : null,
     });
   } catch (error) {
     console.error("Error fetching customer conversation detail:", error);

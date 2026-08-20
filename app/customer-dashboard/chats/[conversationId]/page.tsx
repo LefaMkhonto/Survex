@@ -43,6 +43,7 @@ export default async function CustomerConversationDetailPage({
     messages,
     submissions,
     quotes,
+    business,
   } = await response.json();
 
   return (
@@ -54,6 +55,7 @@ export default async function CustomerConversationDetailPage({
       messages={messages}
       submissions={submissions as any}
       quotes={quotes as any}
+      business={business ?? null}
     />
   );
 }

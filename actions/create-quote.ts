@@ -27,6 +27,8 @@ export const createQuote = async (values: {
   conversationId: string;
   notes?: string;
   terms?: string;
+  scheduledStart?: string;
+  scheduledEnd?: string;
   lineItems: Array<{
     description: string;
     amount?: number;
@@ -160,6 +162,8 @@ export const createQuote = async (values: {
           total: toFixedNumber(subtotal),
           notes: validatedFields.data.notes || "",
           terms: validatedFields.data.terms || "",
+          scheduled_start: validatedFields.data.scheduledStart || null,
+          scheduled_end: validatedFields.data.scheduledEnd || null,
           updated_at: new Date().toISOString(),
         })
         .returning({ id: quotes.id });

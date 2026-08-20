@@ -35,6 +35,8 @@ export const createQuoteSchema = z.object({
   terms: z.string().max(4000).optional().default(""),
   lineItems: z.array(quoteLineItemSchema).min(1).max(100),
   milestones: z.array(quoteMilestoneSchema).min(1).max(20),
+  scheduledStart: z.string().datetime().optional(),
+  scheduledEnd: z.string().datetime().optional(),
 });
 
 export const respondToQuoteSchema = z.object({

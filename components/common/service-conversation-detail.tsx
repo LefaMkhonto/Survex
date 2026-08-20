@@ -4,10 +4,18 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { FileText, Paperclip, X } from "lucide-react";
+import { FileText, Paperclip, X, CalendarPlus } from "lucide-react";
 import { StarRating } from "@/components/ui/star-rating";
 import { TransactionProgress } from "@/components/common/allocation-progress";
 import { isQuoteInactiveForReview } from "@/src/lib/quote-review";
+import { buildGoogleCalendarUrl, formatScheduledSlot } from "@/lib/calendar-link";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 
 type MessageAttachment = {
   url: string;
@@ -102,6 +110,8 @@ type QuoteCard = {
   } | null;
   notes: string | null;
   terms: string | null;
+  scheduled_start?: string | null;
+  scheduled_end?: string | null;
   lineItems: QuoteLineItem[];
   milestones: QuoteMilestone[];
   allocations: QuoteAllocation[];
@@ -126,6 +136,7 @@ interface ServiceConversationDetailProps {
   submissions: FormSubmission[];
   quotes: QuoteCard[];
   customerProfile?: CustomerProfileSnippet | null;
+  business?: { name: string; city: string | null; suburb: string | null } | null;
 }
 
 type DraftLineItem = {
@@ -153,6 +164,13 @@ const ACCEPTED_ATTACHMENT_TYPES = [
   "text/plain",
   "text/csv",
 ].join(",");
+
+const TIME_SLOTS = Array.from({ length: 30 }, (_, i) => {
+  const totalMinutes = 6 * 60 + i * 30;
+  const hours = String(Math.floor(totalMinutes / 60)).padStart(2, "0");
+  const minutes = String(totalMinutes % 60).padStart(2, "0");
+  return `${hours}:${minutes}`;
+});
 
 function formatDate(value: string | null | undefined) {
   if (!value) return "-";
@@ -193,6 +211,7 @@ export default function ServiceConversationDetail({
   submissions,
   quotes,
   customerProfile,
+  business = null,
 }: ServiceConversationDetailProps) {
   const [draftMessage, setDraftMessage] = useState("");
   const [draftAttachments, setDraftAttachments] = useState<DraftAttachment[]>([]);
@@ -206,6 +225,9 @@ export default function ServiceConversationDetail({
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
   const [notes, setNotes] = useState("");
   const [terms, setTerms] = useState("");
+  const [scheduledDate, setScheduledDate] = useState("");
+  const [scheduledTime, setScheduledTime] = useState("");
+  const [pageUrl, setPageUrl] = useState("");
   const [lineItems, setLineItems] = useState<DraftLineItem[]>([
     { description: "", quantity: "1", unitPrice: "0" },
   ]);
@@ -266,6 +288,10 @@ export default function ServiceConversationDetail({
       milestoneTotalCents,
     };
   }, [lineItems, milestones]);
+
+  useEffect(() => {
+    setPageUrl(window.location.href);
+  }, []);
 
   useEffect(() => {
     setReviewDrafts(
@@ -414,6 +440,20 @@ export default function ServiceConversationDetail({
     setQuoteError("");
     setQuoteSubmitting(true);
 
+    // Optional booking slot. Only sent when the seller actually picked a date;
+    // quotes for ongoing/undated work stay blank.
+    let scheduledStart: string | undefined;
+    if (scheduledDate) {
+      const time = scheduledTime || "09:00";
+      const parsed = new Date(`${scheduledDate}T${time}`);
+      if (Number.isNaN(parsed.getTime())) {
+        setQuoteError("The proposed date and time is not valid.");
+        setQuoteSubmitting(false);
+        return;
+      }
+      scheduledStart = parsed.toISOString();
+    }
+
     try {
       const response = await fetch("/api/service/quotes", {
         method: "POST",
@@ -424,6 +464,7 @@ export default function ServiceConversationDetail({
           conversationId,
           notes,
           terms,
+          scheduledStart,
           lineItems: lineItems.map((item, index) => ({
             description: item.description.trim(),
             quantity: Number(item.quantity || 0),
@@ -993,6 +1034,39 @@ export default function ServiceConversationDetail({
               placeholder="Terms"
             />
 
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                Proposed date &amp; time (optional)
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Input
+                  type="date"
+                  className="w-auto"
+                  value={scheduledDate}
+                  onChange={(event) => setScheduledDate(event.target.value)}
+                />
+                <Select value={scheduledTime} onValueChange={setScheduledTime}>
+                  <SelectTrigger className="w-32">
+                    <SelectValue placeholder="Time" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TIME_SLOTS.map((slot) => (
+                      <SelectItem key={slot} value={slot}>{slot}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {(scheduledDate || scheduledTime) && (
+                  <Button type="button" variant="ghost" size="sm"
+                    onClick={() => { setScheduledDate(""); setScheduledTime(""); }}>
+                    Clear
+                  </Button>
+                )}
+              </div>
+              <p className="text-xs text-slate-500">
+                Leave blank for ongoing work with no fixed booking time.
+              </p>
+            </div>
+
             <div className="text-sm space-y-1">
               <p>
                 Quote Total: R{(quoteTotals.lineTotalCents / 100).toFixed(2)}
@@ -1066,6 +1140,40 @@ export default function ServiceConversationDetail({
               </div>
 
               <div className="p-4 space-y-4">
+              {quote.scheduled_start && (
+                <div className="rounded-lg bg-violet-50 border border-violet-100 px-3 py-2">
+                  <p className="text-xs font-semibold text-violet-500 uppercase tracking-wide mb-0.5">
+                    Proposed date &amp; time
+                  </p>
+                  <p className="text-sm font-medium text-violet-900">
+                    {formatScheduledSlot(quote.scheduled_start, quote.scheduled_end)}
+                  </p>
+                </div>
+              )}
+
+              {/* Prefilled Google Calendar template link — the user still clicks Save.
+                  Two-way sync via the Google Calendar API + OAuth is a future enhancement. */}
+              {quote.status === "accepted" && quote.scheduled_start && pageUrl && (() => {
+                const calendarUrl = buildGoogleCalendarUrl({
+                  title: listingTitle,
+                  scheduledStart: quote.scheduled_start,
+                  scheduledEnd: quote.scheduled_end,
+                  businessName: business?.name ?? null,
+                  notes: quote.notes,
+                  conversationUrl: pageUrl,
+                  location: [business?.suburb, business?.city].filter(Boolean).join(", "),
+                });
+                if (!calendarUrl) return null;
+                return (
+                  <Button asChild variant="outline" size="sm">
+                    <a href={calendarUrl} target="_blank" rel="noopener noreferrer">
+                      <CalendarPlus className="w-4 h-4 mr-1" />
+                      Add to Google Calendar
+                    </a>
+                  </Button>
+                );
+              })()}
+
               {/* Line items */}
               {quote.lineItems.length > 0 && (
                 <div>

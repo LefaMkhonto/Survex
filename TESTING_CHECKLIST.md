@@ -102,6 +102,14 @@ These are operational, not features. If any is missing, sections below will appe
 - [ ] **Send a quote** — seller sends a quote with at least two line items and prices; verify the customer sees it in their chat
 - [ ] **Accept quote (customer)** — customer accepts the quote; verify status updates and milestones are created
 - [ ] **Decline quote (customer)** — in a separate test, customer declines the quote; verify the conversation shows the declined state
+- [ ] **Send a quote with a proposed date/time** — seller picks a date and a 30-min time slot in the quote builder; verify the customer sees "Proposed date & time" on the quote card, correctly formatted in their own local timezone
+- [ ] **Send a quote with no date/time** — leave the date and time blank; verify the quote sends normally, no "Proposed date & time" row appears, no "Add to Google Calendar" button appears anywhere, and nothing crashes
+- [ ] **Accept a quote with a date/time** — customer accepts a quote that has a proposed slot; verify an "Add to Google Calendar" button appears on the now-accepted quote card, opens in a new tab, and the Google Calendar event is prefilled with the correct title, start/end time, business name, quote notes, conversation link and location
+- [ ] **Accept a quote with no date/time** — verify no "Add to Google Calendar" button appears on the accepted quote card
+- [ ] **"Near me" toggle on Browse — permission granted** — click "Near me" and allow location; verify the button shows the resolved area and results narrow to businesses whose city/suburb matches
+- [ ] **"Near me" toggle on Browse — permission denied** — block the location prompt; verify an inline message appears and the manual area dropdown lets you filter instead
+- [ ] **"Near me" toggle on Browse — geolocation unsupported** — in a browser/context without geolocation; verify the unsupported message and manual dropdown fallback appear rather than an error
+- [ ] **"Near me" combines with name search** — with a name search active, toggle "Near me"; verify BOTH filters apply together and the result count reflects both
 
 ---
 

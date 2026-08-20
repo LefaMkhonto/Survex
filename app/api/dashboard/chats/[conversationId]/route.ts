@@ -262,6 +262,9 @@ export async function GET(
       submissions,
       quotes: quoteCards,
       customerProfile: customerProfile ?? null,
+      business: business
+        ? { name: business.name, city: business.city, suburb: business.suburb }
+        : null,
     });
   } catch (error) {
     console.error("Error fetching dashboard conversation detail:", error);
