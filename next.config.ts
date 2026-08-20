@@ -14,7 +14,10 @@ const securityHeaders = [
   },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=()",
+    // geolocation=(self) is required by the "Near me" filter on /browse.
+    // geolocation=() disables it for the site itself, not just third parties,
+    // which silently breaks getCurrentPosition with a permissions-policy error.
+    value: "camera=(), microphone=(), geolocation=(self)",
   },
 ];
 

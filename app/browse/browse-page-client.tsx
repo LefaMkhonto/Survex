@@ -127,7 +127,8 @@ export default function BrowsePageClient({
   const [fetchError, setFetchError] = useState("");
 
   const [nearMeActive, setNearMeActive] = useState(false);
-  const [resolvedLocation, setResolvedLocation] = useState("");
+  const [resolvedSuburb, setResolvedSuburb] = useState("");
+  const [resolvedCity, setResolvedCity] = useState("");
   const [locationStatus, setLocationStatus] = useState<
     "idle" | "locating" | "denied" | "unsupported" | "error"
   >("idle");
@@ -205,7 +206,8 @@ export default function BrowsePageClient({
     if (nearMeActive) {
       setNearMeActive(false);
       setLocationStatus("idle");
-      setResolvedLocation("");
+      setResolvedSuburb("");
+      setResolvedCity("");
       setManualLocation("");
       return;
     }
@@ -231,7 +233,11 @@ export default function BrowsePageClient({
           return;
         }
 
-        setResolvedLocation(result.suburb || result.city);
+        // Keep both terms. OSM often returns an administrative ward as the
+        // suburb (e.g. "Cape Town Ward 115"), which matches no seller-entered
+        // value, so matching has to be able to fall back to the city.
+        setResolvedSuburb(result.suburb);
+        setResolvedCity(result.city);
         setLocationStatus("idle");
         setNearMeActive(true);
       },
@@ -245,7 +251,8 @@ export default function BrowsePageClient({
 
   const handleClearNearMe = () => {
     setNearMeActive(false);
-    setResolvedLocation("");
+    setResolvedSuburb("");
+    setResolvedCity("");
     setManualLocation("");
     setLocationStatus("idle");
   };
@@ -255,15 +262,36 @@ export default function BrowsePageClient({
   // longitude columns on `businesses` plus a Haversine or PostGIS query — a schema
   // migration that isn't justified at the current seller count. Revisit when the
   // seller base is large enough that same-name suburbs across provinces collide.
-  const activeLocation = manualLocation || resolvedLocation;
+  // OSM often reports an administrative ward as the suburb ("Cape Town Ward
+  // 115"); show the city instead in that case, it means nothing to a buyer.
+  const suburbIsWard = /ward *[0-9]+/i.test(resolvedSuburb);
+  const activeLocation =
+    manualLocation || (suburbIsWard ? resolvedCity : resolvedSuburb) || resolvedCity;
+
+  // Match against every term we resolved, not just the most specific one - a
+  // ward-style suburb would otherwise filter everything out.
+  const locationTerms = (
+    manualLocation ? [manualLocation] : [resolvedSuburb, resolvedCity]
+  )
+    .map((term) => term.trim().toLowerCase())
+    .filter(Boolean);
 
   const visibleBusinesses =
-    nearMeActive && activeLocation
+    nearMeActive && locationTerms.length > 0
       ? businessesForDisplay.filter((b) => {
-          const term = activeLocation.toLowerCase();
-          return (
-            (b.city || "").toLowerCase().includes(term) ||
-            (b.suburb || "").toLowerCase().includes(term)
+          const fields = [b.city, b.suburb]
+            .map((value) => (value || "").trim().toLowerCase())
+            .filter(Boolean);
+
+          // Compare both ways round. Nominatim returns broader names than
+          // sellers type ("City of Cape Town" vs "Cape Town"), so checking
+          // only one direction misses the obvious match.
+          return fields.some((field) =>
+            locationTerms.some(
+              (term) =>
+                field.includes(term) ||
+                (field.length >= 3 && term.includes(field)),
+            ),
           );
         })
       : businessesForDisplay;
