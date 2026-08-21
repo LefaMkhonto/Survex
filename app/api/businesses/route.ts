@@ -31,7 +31,14 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    // Accept either a category value ("personal-lifestyle") or its display
+    // Several category labels carry stray whitespace ("Pet Products ",
+    // "Event &  Party Products "), so compare and display on a normalised
+    // form rather than the raw column value.
+    const normaliseLabel = (label: string) =>
+      label.replace(/\s+/g, " ").trim();
+    const matchKey = (label: string) => normaliseLabel(label).toLowerCase();
+
+    // Accept either a category value ("personallifestyle") or its display
     // label ("Personal & Lifestyle"), so links written against what the UI
     // shows keep working even if the underlying slug differs. An unresolved
     // category is passed through unchanged rather than dropped: it then
@@ -40,8 +47,7 @@ export async function GET(request: NextRequest) {
     const resolvedCategory = category
       ? (categoryRows.find(
           (row) =>
-            row.value === category ||
-            row.label.toLowerCase() === category.toLowerCase(),
+            row.value === category || matchKey(row.label) === matchKey(category),
         )?.value ?? category)
       : "";
 
@@ -95,7 +101,10 @@ export async function GET(request: NextRequest) {
     );
 
     const categoryLabelMap = new Map(
-      categoryRows.map((categoryRow) => [categoryRow.value, categoryRow.label]),
+      categoryRows.map((categoryRow) => [
+        categoryRow.value,
+        normaliseLabel(categoryRow.label),
+      ]),
     );
 
     const businessesForDisplay = businessesWithSignedLogos.map((business) => ({
@@ -108,9 +117,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       businesses: businessesForDisplay,
-      categories: [...categoryRows].sort((a, b) =>
-        a.label.localeCompare(b.label, "en-ZA"),
-      ),
+      categories: categoryRows
+        .map((row) => ({ value: row.value, label: normaliseLabel(row.label) }))
+        .sort((a, b) => a.label.localeCompare(b.label, "en-ZA")),
       appliedCategory: resolvedCategory,
     });
   } catch (error) {

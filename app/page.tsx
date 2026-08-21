@@ -551,48 +551,76 @@ function ForCustomersSection() {
  * each tile maps to the closest real category via `category` below.
  */
 function PopularCategoriesSection() {
+  // Category values below are the real `categories.value` slugs, not labels:
+  // the live labels carry typos and stray whitespace ("Automative Services",
+  // "Pet Products "), and a slug is the stable identifier. The browse API also
+  // accepts labels, but linking by value avoids depending on that.
   const featured = [
     {
       icon: Scissors,
       label: "Hair & Braiding",
       examples: "Braids, weaves, locs, blowouts",
-      category: "Personal & Lifestyle",
+      category: "hairservices",
     },
     {
       icon: Hand,
       label: "Nails",
       examples: "Gels, acrylics, fills, art",
-      category: "Personal & Lifestyle",
+      category: "personallifestyle",
     },
     {
       icon: Eye,
       label: "Lashes & Brows",
       examples: "Extensions, lifts, tints, shaping",
-      category: "Personal & Lifestyle",
+      category: "personallifestyle",
     },
     {
       icon: Palette,
       label: "Makeup & Skincare",
       examples: "Bridal, events, facials",
-      category: "Beauty & Skincare",
+      category: "beautyskincare",
     },
     {
       icon: Brush,
       label: "Barbering",
       examples: "Cuts, fades, beard trims",
-      category: "Personal & Lifestyle",
+      category: "hairservices",
     },
   ];
 
-  const alsoOn = [
-    "Home Services",
-    "Professional Services",
-    "Food & Catering",
-    "Education & Training",
-    "Automotive",
-    "Fashion",
-    "Health & Wellness",
-    "Tech & Digital",
+  // Every remaining category, so nothing is unreachable from the home page.
+  // Labels are spelled correctly here even where the database is not — the
+  // link is by value, so display copy and routing stay independent.
+  const alsoOnServices = [
+    { label: "Home Services", category: "homeservices" },
+    { label: "Professional Services", category: "professionalservices" },
+    { label: "Health & Wellness Services", category: "healthwelsenessservices" },
+    { label: "Food & Catering", category: "foodcatering" },
+    { label: "Event & Party Services", category: "eventservices" },
+    { label: "Creative Services", category: "creativeservice" },
+    { label: "Education & Training", category: "educationtraining" },
+    { label: "Tech & IT Services", category: "techservices" },
+    { label: "Specialized Trades", category: "specializedtrades" },
+    { label: "Automotive Services", category: "automativeservices" },
+    { label: "Gardening Services", category: "gardeningservices" },
+    { label: "Delivery & Logistics", category: "deliverylogistic" },
+    { label: "Pet Services", category: "petservices" },
+  ];
+
+  const alsoOnProducts = [
+    { label: "Fashion & Apparel", category: "fashionapparel" },
+    { label: "Health & Wellness", category: "healthwellness" },
+    { label: "Home & Decor", category: "homedecor" },
+    { label: "Handmade & Crafts", category: "handmadecrafts" },
+    { label: "Food Products", category: "foodproducts" },
+    { label: "Tech & Digital Products", category: "techdigitalproducts" },
+    { label: "Sports & Outdoor Gear", category: "sportsoutdoor" },
+    { label: "Books & Media", category: "booksmedia" },
+    { label: "Comics & Gaming", category: "comicsgaming" },
+    { label: "Plants & Gardening", category: "plantsgardening" },
+    { label: "Event & Party Products", category: "eventproducts" },
+    { label: "Automotive Products", category: "automativeproduct" },
+    { label: "Pet Products", category: "petproducts" },
   ];
 
   const browseHref = (category: string) =>
@@ -635,27 +663,35 @@ function PopularCategoriesSection() {
           ))}
         </div>
 
-        <div className="mt-10 pt-8 border-t border-slate-200">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">
-            Also on Survex
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            {alsoOn.map((label) => (
-              <Link
-                key={label}
-                href={browseHref(label)}
-                className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-600 hover:border-primary/30 hover:text-primary hover:bg-white transition-colors"
-              >
-                {label}
-              </Link>
-            ))}
-            <Link
-              href="/browse"
-              className="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold text-primary hover:underline"
-            >
-              Browse all →
-            </Link>
-          </div>
+        <div className="mt-10 pt-8 border-t border-slate-200 space-y-6">
+          {[
+            { heading: "More services", items: alsoOnServices },
+            { heading: "Products", items: alsoOnProducts },
+          ].map((group) => (
+            <div key={group.heading}>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3">
+                {group.heading}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                {group.items.map((item) => (
+                  <Link
+                    key={item.category + item.label}
+                    href={browseHref(item.category)}
+                    className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm text-slate-600 hover:border-primary/30 hover:text-primary hover:bg-white transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          <Link
+            href="/browse"
+            className="inline-flex items-center text-sm font-semibold text-primary hover:underline"
+          >
+            Browse all businesses →
+          </Link>
         </div>
       </div>
     </section>
