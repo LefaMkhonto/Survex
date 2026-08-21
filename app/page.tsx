@@ -551,10 +551,14 @@ function ForCustomersSection() {
  * each tile maps to the closest real category via `category` below.
  */
 function PopularCategoriesSection() {
-  // Category values below are the real `categories.value` slugs, not labels:
-  // the live labels carry typos and stray whitespace ("Automative Services",
-  // "Pet Products "), and a slug is the stable identifier. The browse API also
+  // Category values below are the real `categories.value` slugs, not labels.
+  // A slug is the stable identifier: labels are display copy and have already
+  // needed correcting once (drizzle/0030, 0031), while the slugs cannot change
+  // without rewriting every businesses.category array. The browse API also
   // accepts labels, but linking by value avoids depending on that.
+  //
+  // Note the slugs themselves still read "automative" — that misspelling is
+  // deliberately left in place for the same reason.
   const featured = [
     {
       icon: Scissors,
