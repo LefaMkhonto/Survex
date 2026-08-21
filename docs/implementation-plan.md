@@ -615,7 +615,7 @@ export interface TransactionFees {
   tradeSafeFixedFee: number; // R5.00
   paymentProcessingFee: number; // 2.5% of milestone amount
   vatOnFees: number; // 15% of (fixed fee + payment fee)
-  platformFee: number; // 7.5% of milestone amount
+  platformFee: number; // 2.5% of milestone amount
   totalPayable: number; // Sum of all
 }
 
@@ -626,7 +626,7 @@ export interface TransactionFees {
  * - TradeSafe fixed fee: R5.00
  * - Payment processing fee: 2.5% of milestone amount
  * - VAT on fees: 15% of (fixed fee + payment fee)
- * - Platform fee: 7.5% of milestone amount
+ * - Platform fee: 2.5% of milestone amount
  * - Total payable: milestone amount + all fees
  * 
  * @param milestoneAmount The original milestone amount in ZAR
@@ -645,8 +645,8 @@ export function calculateTransactionFees(milestoneAmount: number): TransactionFe
   const feesBeforeVat = addCurrency(tradeSafeFixedFee, paymentProcessingFee);
   const vatOnFees = percentageOf(feesBeforeVat, 15);
 
-  // Platform protection fee: 7.5% of milestone amount
-  const platformFee = percentageOf(milestone, 7.5);
+  // Platform protection fee: 2.5% of milestone amount
+  const platformFee = percentageOf(milestone, 2.5);
 
   // Total payable: milestone + all fees
   const totalFees = addCurrency(
@@ -908,7 +908,7 @@ function FeeBreakdown({ milestoneAmount }: { milestoneAmount: number }) {
           <div>• TradeSafe fee: R{fees.tradeSafeFixedFee.toFixed(2)}</div>
           <div>• Payment processing (2.5%): R{fees.paymentProcessingFee.toFixed(2)}</div>
           <div>• VAT on fees (15%): R{fees.vatOnFees.toFixed(2)}</div>
-          <div>• Platform fee (7.5%): R{fees.platformFee.toFixed(2)}</div>
+          <div>• Platform fee (2.5%): R{fees.platformFee.toFixed(2)}</div>
         </div>
       </details>
       <div className="flex justify-between font-bold pt-2 border-t">
@@ -942,8 +942,8 @@ describe("Fee Calculator", () => {
     expect(fees.tradeSafeFixedFee).toBe(5.0);
     expect(fees.paymentProcessingFee).toBe(25.0); // 2.5%
     expect(fees.vatOnFees).toBe(4.5); // 15% of 30
-    expect(fees.platformFee).toBe(75.0); // 7.5%
-    expect(fees.totalPayable).toBe(1109.5); // 1000 + 5 + 25 + 4.5 + 75
+    expect(fees.platformFee).toBe(25.0); // 2.5%
+    expect(fees.totalPayable).toBe(1059.5); // 1000 + 5 + 25 + 4.5 + 25
   });
 
   it("rounds to 2 decimals", () => {

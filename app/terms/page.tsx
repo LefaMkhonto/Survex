@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 const EFFECTIVE_DATE = "01 July 2026";
-const LAST_UPDATED = "June 2026";
+const LAST_UPDATED = "August 2026";
 const COMPANY_NAME = "Mkhonto Tech and Engineering (Pty) Ltd";
 const TRADING_NAME = "Survex";
 const COMPANY_REG = "[COMPANY REGISTRATION NUMBER]";
@@ -168,7 +168,7 @@ export default function TermsPage() {
                 ["TradeSafe", "TradeSafe (Pty) Ltd, an independent, licensed third-party escrow provider registered in South Africa, which provides all payment holding and escrow services on the Platform. Survex is not affiliated with, an agent of, or responsible for TradeSafe."],
                 ["Escrow Account", "The TradeSafe-controlled account into which Buyer funds are deposited and held pending release in accordance with TradeSafe's escrow terms and the transaction flow described in these Terms."],
                 ["Content", "Any text, images, video, data, reviews, messages, or other material submitted, uploaded, or published by a User on the Platform."],
-                ["Commission", "The fee charged by Survex to Sellers on completed Transactions, calculated as a percentage of the Gross Merchandise Value (GMV) of the Transaction, as disclosed at checkout and updated from time to time."],
+                ["Commission", "The fee charged by Survex to Sellers on completed Transactions, calculated as a percentage of the Gross Merchandise Value (GMV) of the Transaction, as disclosed at checkout. The Commission is currently 2.5%, an introductory rate that Survex may increase on prior written notice (see clause 9.5)."],
                 ["CPA", "The Consumer Protection Act 68 of 2008, as amended."],
                 ["ECTA", "The Electronic Communications and Transactions Act 25 of 2002, as amended."],
                 ["POPIA", "The Protection of Personal Information Act 4 of 2013, as amended."],
@@ -342,7 +342,9 @@ export default function TermsPage() {
             ]} />
             <Clause n="5.7">
               Sellers acknowledge that Survex charges a Commission on completed Transactions (see
-              Section 9) and agree to this deduction from proceeds disbursed via TradeSafe.
+              Section 9) and agree to this deduction from proceeds disbursed via TradeSafe. Sellers
+              further acknowledge that the current Commission is an introductory rate and may be
+              adjusted by Survex on prior written notice in accordance with clause 9.5.
             </Clause>
           </TermsSection>
 
@@ -484,8 +486,28 @@ export default function TermsPage() {
               <strong>Commission.</strong> Survex charges Sellers a Commission of{" "}
               <strong>2.5%</strong> of the GMV of each completed Transaction. The Commission, together
               with any applicable TradeSafe escrow fees and payment gateway fees, is disclosed to the
-              Seller at checkout and deducted from the proceeds disbursed by TradeSafe. Commission
-              rates may be updated with reasonable notice as per Section 20.
+              Seller at checkout and deducted from the proceeds disbursed by TradeSafe.
+            </Clause>
+            <Clause n="9.5.1">
+              <strong>Introductory rate.</strong> The 2.5% Commission in clause 9.5 is an
+              introductory rate offered while Survex establishes its marketplace. It is not
+              fixed for the lifetime of a Seller&apos;s account, and Sellers should not rely on
+              it remaining unchanged indefinitely.
+            </Clause>
+            <Clause n="9.5.2">
+              <strong>Increases and notice.</strong> Survex may increase the Commission at its
+              discretion. Survex will give Sellers written notice of at least 30 (thirty)
+              calendar days before any increase takes effect, sent by email to the address
+              registered on the Seller&apos;s account and by prominent notice within the Seller
+              dashboard. No increase applies retrospectively: any Transaction already initiated,
+              quoted, or held in escrow before the effective date is settled at the Commission
+              rate applicable when it was initiated.
+            </Clause>
+            <Clause n="9.5.3">
+              <strong>Your options.</strong> A Seller who does not accept an increased Commission
+              may stop listing and close their account before the effective date, without penalty.
+              Continued use of the Platform to complete Transactions after the effective date
+              constitutes acceptance of the revised Commission.
             </Clause>
             <Clause n="9.6">
               <strong>Payment gateway and escrow fees.</strong> In addition to the Survex Commission,

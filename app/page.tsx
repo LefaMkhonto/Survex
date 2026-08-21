@@ -4,12 +4,19 @@ import {
   Shield,
   Package,
   MessageSquare,
-  Percent,
   ArrowRight,
   CheckCircle2,
   BarChart2,
   Instagram,
   Users,
+  CalendarClock,
+  MapPin,
+  Zap,
+  Scissors,
+  Hand,
+  Eye,
+  Palette,
+  Brush,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
@@ -360,14 +367,6 @@ function WhySellSection() {
       extra: null,
     },
     {
-      icon: Percent,
-      label: "Pricing",
-      title: "2.5% commission only — nothing until you sell",
-      description:
-        "Pay when you make a sale. Nothing when you don't. No subscription, no setup fee, no hidden costs. Your risk stays at zero.",
-      extra: null,
-    },
-    {
       icon: Users,
       label: "Reach",
       title: "Get access to new customers — not just your existing ones",
@@ -381,6 +380,30 @@ function WhySellSection() {
       title: "Business performance analytics — know your numbers",
       description:
         "Track views, revenue, top-performing listings, and customer activity from your dashboard. Make smarter decisions with real data.",
+      extra: null,
+    },
+    {
+      icon: CalendarClock,
+      label: "Bookings",
+      title: "Customers book you — you control the calendar",
+      description:
+        "Take bookings straight from your profile and set the hours you actually work. Block out the times you're not available and let the diary handle the rest — no double-bookings, no 11pm “are you free Saturday?” messages.",
+      extra: null,
+    },
+    {
+      icon: MapPin,
+      label: "Local",
+      title: "Get found by customers in your area",
+      description:
+        "Customers search by location and see businesses near them first. You show up where you actually trade — your suburb, your city — not buried under someone three provinces away.",
+      extra: null,
+    },
+    {
+      icon: Zap,
+      label: "One place",
+      title: "Quote, book, pay — all in one place",
+      description:
+        "Enquiry to quote to booking to payment, in a single thread. No back-and-forth across three apps, no chasing a deposit, no wondering if the EFT actually landed.",
       extra: null,
     },
   ];
@@ -452,6 +475,12 @@ function ForCustomersSection() {
       description:
         "For services, message the business directly, get a quote, and agree on scope before any money changes hands.",
     },
+    {
+      icon: CalendarClock,
+      title: "Book in a few taps — at a time that suits you",
+      description:
+        "See when a business is actually available and book the slot you want. No phone tag, no waiting on a reply just to find out if they're free.",
+    },
   ];
 
   return (
@@ -469,7 +498,7 @@ function ForCustomersSection() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {points.map((p) => (
             <div
               key={p.title}
@@ -497,6 +526,176 @@ function ForCustomersSection() {
           >
             <Link href="/browse">Browse businesses near you →</Link>
           </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── Popular Categories ────────────────────────────────────────────────────────
+
+/**
+ * Presentation-only category focus. The ordering is hardcoded rather than read
+ * from the `categories` table because that table has no display-order column
+ * and `/api/categories` returns rows unordered — there is no way to express
+ * "beauty leads" in the data as it stands.
+ *
+ * Tiles link to /browse?category=<label>. The browse API resolves that against
+ * the categories table by value *or* label (case-insensitive), so these links
+ * are written against the label a visitor actually sees and do not need to
+ * track slug changes. A label with no matching row filters to nothing and the
+ * browse page says so, rather than silently listing every business.
+ *
+ * The five featured tiles are finer-grained than the business-level taxonomy —
+ * a business picks categories like "Personal & Lifestyle", not "Nails" — so
+ * each tile maps to the closest real category via `category` below.
+ */
+function PopularCategoriesSection() {
+  // Category values below are the real `categories.value` slugs, not labels.
+  // A slug is the stable identifier: labels are display copy and have already
+  // needed correcting once (drizzle/0030, 0031), while the slugs cannot change
+  // without rewriting every businesses.category array. The browse API also
+  // accepts labels, but linking by value avoids depending on that.
+  //
+  // Note the slugs themselves still read "automative" — that misspelling is
+  // deliberately left in place for the same reason.
+  const featured = [
+    {
+      icon: Scissors,
+      label: "Hair & Braiding",
+      examples: "Braids, weaves, locs, blowouts",
+      category: "hairservices",
+    },
+    {
+      icon: Hand,
+      label: "Nails",
+      examples: "Gels, acrylics, fills, art",
+      category: "personallifestyle",
+    },
+    {
+      icon: Eye,
+      label: "Lashes & Brows",
+      examples: "Extensions, lifts, tints, shaping",
+      category: "personallifestyle",
+    },
+    {
+      icon: Palette,
+      label: "Makeup & Skincare",
+      examples: "Bridal, events, facials",
+      category: "beautyskincare",
+    },
+    {
+      icon: Brush,
+      label: "Barbering",
+      examples: "Cuts, fades, beard trims",
+      category: "hairservices",
+    },
+  ];
+
+  // Every remaining category, so nothing is unreachable from the home page.
+  // Labels are spelled correctly here even where the database is not — the
+  // link is by value, so display copy and routing stay independent.
+  const alsoOnServices = [
+    { label: "Home Services", category: "homeservices" },
+    { label: "Professional Services", category: "professionalservices" },
+    { label: "Health & Wellness Services", category: "healthwelsenessservices" },
+    { label: "Food & Catering", category: "foodcatering" },
+    { label: "Event & Party Services", category: "eventservices" },
+    { label: "Creative Services", category: "creativeservice" },
+    { label: "Education & Training", category: "educationtraining" },
+    { label: "Tech & IT Services", category: "techservices" },
+    { label: "Specialized Trades", category: "specializedtrades" },
+    { label: "Automotive Services", category: "automativeservices" },
+    { label: "Gardening Services", category: "gardeningservices" },
+    { label: "Delivery & Logistics", category: "deliverylogistic" },
+    { label: "Pet Services", category: "petservices" },
+  ];
+
+  const alsoOnProducts = [
+    { label: "Fashion & Apparel", category: "fashionapparel" },
+    { label: "Health & Wellness", category: "healthwellness" },
+    { label: "Home & Decor", category: "homedecor" },
+    { label: "Handmade & Crafts", category: "handmadecrafts" },
+    { label: "Food Products", category: "foodproducts" },
+    { label: "Tech & Digital Products", category: "techdigitalproducts" },
+    { label: "Sports & Outdoor Gear", category: "sportsoutdoor" },
+    { label: "Books & Media", category: "booksmedia" },
+    { label: "Comics & Gaming", category: "comicsgaming" },
+    { label: "Plants & Gardening", category: "plantsgardening" },
+    { label: "Event & Party Products", category: "eventproducts" },
+    { label: "Automotive Products", category: "automativeproduct" },
+    { label: "Pet Products", category: "petproducts" },
+  ];
+
+  const browseHref = (category: string) =>
+    `/browse?category=${encodeURIComponent(category)}`;
+
+  return (
+    <section className="bg-white py-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-16 max-w-xl">
+          <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-4">
+            Popular on Survex
+          </p>
+          <h2 className="font-sans text-4xl sm:text-5xl font-bold text-slate-900 tracking-tight leading-tight mb-4">
+            Beauty and grooming,{" "}
+            <span className="text-slate-400">booked properly.</span>
+          </h2>
+          <p className="text-lg text-slate-500">
+            Hair, nails, lashes and brows — find someone near you, see what
+            they charge, and book the slot you want.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          {featured.map((cat) => (
+            <Link
+              key={cat.label}
+              href={browseHref(cat.category)}
+              className="group rounded-2xl border border-slate-200 bg-white p-5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-200"
+            >
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary/8 group-hover:bg-primary/15 transition-colors mb-4">
+                <cat.icon className="w-5 h-5 text-primary" />
+              </div>
+              <h3 className="text-sm font-semibold text-slate-900 mb-1 leading-snug">
+                {cat.label}
+              </h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                {cat.examples}
+              </p>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-10 pt-8 border-t border-slate-200 space-y-6">
+          {[
+            { heading: "More services", items: alsoOnServices },
+            { heading: "Products", items: alsoOnProducts },
+          ].map((group) => (
+            <div key={group.heading}>
+              <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3">
+                {group.heading}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                {group.items.map((item) => (
+                  <Link
+                    key={item.category + item.label}
+                    href={browseHref(item.category)}
+                    className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm text-slate-600 hover:border-primary/30 hover:text-primary hover:bg-white transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          <Link
+            href="/browse"
+            className="inline-flex items-center text-sm font-semibold text-primary hover:underline"
+          >
+            Browse all businesses →
+          </Link>
         </div>
       </div>
     </section>
@@ -534,7 +733,7 @@ function HowItWorksSection() {
   ];
 
   return (
-    <section id="how-it-works" className="bg-white py-24">
+    <section id="how-it-works" className="bg-slate-50 py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-16 text-center">
           <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-4">
@@ -821,6 +1020,7 @@ export default async function Home() {
       <HeroSection businessHref={businessHref} />
       <WhySellSection />
       <ForCustomersSection />
+      <PopularCategoriesSection />
       <HowItWorksSection />
       <FoundingSellerSection businessHref={businessHref} />
       <FooterSection businessHref={businessHref} customerHref={customerHref} />

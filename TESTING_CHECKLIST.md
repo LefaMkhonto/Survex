@@ -67,7 +67,7 @@ These are operational, not features. If any is missing, sections below will appe
 - [ ] **Cart page** — visit `/customer-dashboard/cart`; verify items are listed with correct quantities and prices
 - [ ] **Quantity controls** — increase and decrease item quantities; verify totals update
 - [ ] **Remove from cart** — remove an item; verify it disappears
-- [ ] **Fee breakdown** — verify the Survex 7.5% fee and TradeSafe fee are shown before checkout
+- [ ] **Fee breakdown** — verify the Survex 2.5% fee and TradeSafe fee are shown before checkout
 - [ ] **Delivery address entry** — complete the delivery address form at checkout
 - [ ] **Checkout redirect** — click "Proceed to checkout"; verify you are redirected to Peach Payments
 - [ ] **Successful payment** — complete a test payment; verify you land on `/payment/success` and the order appears in `/customer-dashboard/orders`

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default async function BrowsePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; category?: string }>;
 }) {
   const supabase = await createClient();
   const {
@@ -55,6 +55,7 @@ export default async function BrowsePage({
       />
       <BrowsePageClient
         initialQuery={params.q?.trim() || ""}
+        initialCategory={params.category?.trim() || ""}
         isAuthenticated={Boolean(user)}
         isCustomer={isCustomer}
         isBusinessOwner={isBusinessOwner}

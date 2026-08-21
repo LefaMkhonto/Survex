@@ -10,8 +10,20 @@ export async function GET() {
       service: [],
     };
 
+    // Consumers of this endpoint (BusinessOnboardingForm) render only the
+    // "product" and "service" groups, so a row typed "SERVICES" instead of
+    // "SERVICE" used to land in a third group and become impossible for a
+    // seller to select. Fold plurals into the singular group name so a stray
+    // value cannot hide a category again.
+    const normaliseType = (rawType: string | null | undefined) => {
+      const type = rawType?.toLowerCase().trim() ?? "";
+      if (type === "service" || type === "services") return "service";
+      if (type === "product" || type === "products") return "product";
+      return type;
+    };
+
     for (const category of allCategories) {
-      const type = category.type?.toLowerCase().trim();
+      const type = normaliseType(category.type);
       if (!type) {
         continue;
       }
