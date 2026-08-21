@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ilike } from "drizzle-orm";
+import { and, arrayContains, ilike } from "drizzle-orm";
 import { db } from "@/src/db";
 import { businesses } from "@/src/db/schema";
 import { getSignedUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
@@ -7,6 +7,7 @@ import { getSignedUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
 export async function GET(request: NextRequest) {
   try {
     const query = request.nextUrl.searchParams.get("q")?.trim() ?? "";
+    const category = request.nextUrl.searchParams.get("category")?.trim() ?? "";
 
     const columns = {
       id: businesses.id,
@@ -23,11 +24,42 @@ export async function GET(request: NextRequest) {
       website: businesses.website,
     };
 
-    const businessesList = query
+    const categoryRows = await db.query.categories.findMany({
+      columns: {
+        value: true,
+        label: true,
+      },
+    });
+
+    // Accept either a category value ("personal-lifestyle") or its display
+    // label ("Personal & Lifestyle"), so links written against what the UI
+    // shows keep working even if the underlying slug differs. An unresolved
+    // category is passed through unchanged rather than dropped: it then
+    // matches nothing, which is honest, instead of silently widening the
+    // result set to every business.
+    const resolvedCategory = category
+      ? (categoryRows.find(
+          (row) =>
+            row.value === category ||
+            row.label.toLowerCase() === category.toLowerCase(),
+        )?.value ?? category)
+      : "";
+
+    // `businesses.category` is a text[] of category *values* (slugs), populated
+    // during onboarding from the categories table. Match with the array
+    // containment operator rather than a LIKE over the joined labels.
+    const filters = [
+      query ? ilike(businesses.name, `%${query}%`) : undefined,
+      resolvedCategory
+        ? arrayContains(businesses.category, [resolvedCategory])
+        : undefined,
+    ].filter((f) => f !== undefined);
+
+    const businessesList = filters.length
       ? await db
           .select(columns)
           .from(businesses)
-          .where(ilike(businesses.name, `%${query}%`))
+          .where(and(...filters))
           .limit(50)
       : await db.select(columns).from(businesses).limit(50);
 
@@ -62,13 +94,6 @@ export async function GET(request: NextRequest) {
       }),
     );
 
-    const categoryRows = await db.query.categories.findMany({
-      columns: {
-        value: true,
-        label: true,
-      },
-    });
-
     const categoryLabelMap = new Map(
       categoryRows.map((categoryRow) => [categoryRow.value, categoryRow.label]),
     );
@@ -83,6 +108,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       businesses: businessesForDisplay,
+      categories: [...categoryRows].sort((a, b) =>
+        a.label.localeCompare(b.label, "en-ZA"),
+      ),
+      appliedCategory: resolvedCategory,
     });
   } catch (error) {
     console.error("Error fetching businesses:", error);

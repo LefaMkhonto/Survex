@@ -535,23 +535,53 @@ function ForCustomersSection() {
 // ── Popular Categories ────────────────────────────────────────────────────────
 
 /**
- * Presentation-only category focus. These are hardcoded rather than read from
- * the `categories` table because that table has no display-order column and
- * `/api/categories` returns rows unordered — there is no way to express
+ * Presentation-only category focus. The ordering is hardcoded rather than read
+ * from the `categories` table because that table has no display-order column
+ * and `/api/categories` returns rows unordered — there is no way to express
  * "beauty leads" in the data as it stands.
  *
- * Tiles link to /browse rather than /browse?q=<term>: the browse query
- * searches business *name* only (see app/api/businesses/route.ts), so a
- * category term there would return misleading results. Wire these to a real
- * category filter when the browse API grows one.
+ * Tiles link to /browse?category=<label>. The browse API resolves that against
+ * the categories table by value *or* label (case-insensitive), so these links
+ * are written against the label a visitor actually sees and do not need to
+ * track slug changes. A label with no matching row filters to nothing and the
+ * browse page says so, rather than silently listing every business.
+ *
+ * The five featured tiles are finer-grained than the business-level taxonomy —
+ * a business picks categories like "Personal & Lifestyle", not "Nails" — so
+ * each tile maps to the closest real category via `category` below.
  */
 function PopularCategoriesSection() {
   const featured = [
-    { icon: Scissors, label: "Hair & Braiding", examples: "Braids, weaves, locs, blowouts" },
-    { icon: Hand, label: "Nails", examples: "Gels, acrylics, fills, art" },
-    { icon: Eye, label: "Lashes & Brows", examples: "Extensions, lifts, tints, shaping" },
-    { icon: Palette, label: "Makeup & Skincare", examples: "Bridal, events, facials" },
-    { icon: Brush, label: "Barbering", examples: "Cuts, fades, beard trims" },
+    {
+      icon: Scissors,
+      label: "Hair & Braiding",
+      examples: "Braids, weaves, locs, blowouts",
+      category: "Personal & Lifestyle",
+    },
+    {
+      icon: Hand,
+      label: "Nails",
+      examples: "Gels, acrylics, fills, art",
+      category: "Personal & Lifestyle",
+    },
+    {
+      icon: Eye,
+      label: "Lashes & Brows",
+      examples: "Extensions, lifts, tints, shaping",
+      category: "Personal & Lifestyle",
+    },
+    {
+      icon: Palette,
+      label: "Makeup & Skincare",
+      examples: "Bridal, events, facials",
+      category: "Beauty & Skincare",
+    },
+    {
+      icon: Brush,
+      label: "Barbering",
+      examples: "Cuts, fades, beard trims",
+      category: "Personal & Lifestyle",
+    },
   ];
 
   const alsoOn = [
@@ -564,6 +594,9 @@ function PopularCategoriesSection() {
     "Health & Wellness",
     "Tech & Digital",
   ];
+
+  const browseHref = (category: string) =>
+    `/browse?category=${encodeURIComponent(category)}`;
 
   return (
     <section className="bg-white py-24">
@@ -586,7 +619,7 @@ function PopularCategoriesSection() {
           {featured.map((cat) => (
             <Link
               key={cat.label}
-              href="/browse"
+              href={browseHref(cat.category)}
               className="group rounded-2xl border border-slate-200 bg-white p-5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-200"
             >
               <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary/8 group-hover:bg-primary/15 transition-colors mb-4">
@@ -610,7 +643,7 @@ function PopularCategoriesSection() {
             {alsoOn.map((label) => (
               <Link
                 key={label}
-                href="/browse"
+                href={browseHref(label)}
                 className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-600 hover:border-primary/30 hover:text-primary hover:bg-white transition-colors"
               >
                 {label}

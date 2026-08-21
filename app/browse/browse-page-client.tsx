@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Search, AlertCircle, MapPin } from "lucide-react";
+import { Search, AlertCircle, MapPin, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,6 +18,7 @@ import { reverseGeocode } from "@/lib/reverse-geocode";
 
 interface BrowsePageClientProps {
   initialQuery: string;
+  initialCategory: string;
   isAuthenticated: boolean;
   isCustomer?: boolean;
   isBusinessOwner?: boolean;
@@ -35,8 +37,16 @@ interface Business {
   province?: string;
 }
 
+interface CategoryOption {
+  value: string;
+  label: string;
+}
+
 interface BusinessesResponse {
   businesses: Business[];
+  categories: CategoryOption[];
+  /** The category the API actually filtered on, resolved from value or label. */
+  appliedCategory: string;
 }
 
 interface BusinessCardProps {
@@ -115,14 +125,19 @@ function BusinessCard({
 
 export default function BrowsePageClient({
   initialQuery,
+  initialCategory,
   isAuthenticated,
   isCustomer = false,
   isBusinessOwner = false,
   cartCount = 0,
 }: BrowsePageClientProps) {
+  const router = useRouter();
+
   const [businessesForDisplay, setBusinessesForDisplay] = useState<Business[]>(
     [],
   );
+  const [categoryOptions, setCategoryOptions] = useState<CategoryOption[]>([]);
+  const [appliedCategory, setAppliedCategory] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
 
@@ -146,6 +161,9 @@ export default function BrowsePageClient({
         if (initialQuery) {
           search.set("q", initialQuery);
         }
+        if (initialCategory) {
+          search.set("category", initialCategory);
+        }
 
         const response = await fetch(`/api/businesses?${search.toString()}`, {
           cache: "no-store",
@@ -160,6 +178,16 @@ export default function BrowsePageClient({
         if (isMounted) {
           setBusinessesForDisplay(
             Array.isArray(payload.businesses) ? payload.businesses : [],
+          );
+          // The filter list comes back with the results, so the dropdown is
+          // always populated from real category rows rather than hardcoded copy.
+          if (Array.isArray(payload.categories)) {
+            setCategoryOptions(payload.categories);
+          }
+          setAppliedCategory(
+            typeof payload.appliedCategory === "string"
+              ? payload.appliedCategory
+              : "",
           );
         }
       } catch (error) {
@@ -180,7 +208,32 @@ export default function BrowsePageClient({
     return () => {
       isMounted = false;
     };
-  }, [initialQuery]);
+  }, [initialQuery, initialCategory]);
+
+  // Category is a URL parameter, matching how `q` already works: filters stay
+  // shareable, linkable from elsewhere in the app, and survive a refresh.
+  const applyCategory = (nextCategory: string) => {
+    const params = new URLSearchParams();
+    if (initialQuery) {
+      params.set("q", initialQuery);
+    }
+    if (nextCategory) {
+      params.set("category", nextCategory);
+    }
+    const qs = params.toString();
+    router.push(qs ? `/browse?${qs}` : "/browse");
+  };
+
+  const selectedCategory = appliedCategory || initialCategory;
+
+  const activeCategoryLabel = selectedCategory
+    ? (categoryOptions.find((c) => c.value === selectedCategory)?.label ??
+      selectedCategory)
+    : "";
+
+  const selectValue = categoryOptions.some((c) => c.value === selectedCategory)
+    ? selectedCategory
+    : "all";
 
   const manualLocationOptions = useMemo(() => {
     const seen = new Map<string, string>();
@@ -326,8 +379,44 @@ export default function BrowsePageClient({
                 className="pl-10"
               />
             </div>
+            {initialCategory && (
+              <input type="hidden" name="category" value={initialCategory} />
+            )}
             <Button type="submit">Search</Button>
           </form>
+
+          <div className="mb-8 flex flex-col sm:flex-row sm:items-center gap-2">
+            <Select
+              value={selectValue}
+              onValueChange={(next) =>
+                applyCategory(next === "all" ? "" : next)
+              }
+            >
+              <SelectTrigger className="w-full sm:w-64">
+                <SelectValue placeholder="All categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All categories</SelectItem>
+                {categoryOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {initialCategory && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => applyCategory("")}
+                className="w-full sm:w-auto"
+              >
+                <X className="w-4 h-4 mr-1" />
+                Clear category
+              </Button>
+            )}
+          </div>
 
           <div className="mb-8 flex flex-col gap-2">
             <div className="flex items-center gap-2">
@@ -419,6 +508,7 @@ export default function BrowsePageClient({
               Found {visibleBusinesses.length} business
               {visibleBusinesses.length !== 1 ? "es" : ""}
               {initialQuery && ` matching "${initialQuery}"`}
+              {activeCategoryLabel && ` in ${activeCategoryLabel}`}
               {nearMeActive && activeLocation && ` near ${activeLocation}`}
             </p>
 
@@ -446,9 +536,11 @@ export default function BrowsePageClient({
             <p className="text-slate-600">
               {nearMeActive && activeLocation
                 ? `No businesses found near ${activeLocation}. Try a different area or clear the location filter.`
-                : initialQuery
-                  ? "Try searching with different keywords"
-                  : "Start by searching for a business"}
+                : activeCategoryLabel
+                  ? `No businesses listed under ${activeCategoryLabel} yet. Try another category or clear the filter.`
+                  : initialQuery
+                    ? "Try searching with different keywords"
+                    : "Start by searching for a business"}
             </p>
           </div>
         )}
