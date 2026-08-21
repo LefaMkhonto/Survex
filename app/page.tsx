@@ -4,12 +4,14 @@ import {
   Shield,
   Package,
   MessageSquare,
-  Percent,
   ArrowRight,
   CheckCircle2,
   BarChart2,
   Instagram,
   Users,
+  CalendarClock,
+  MapPin,
+  Zap,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
@@ -360,14 +362,6 @@ function WhySellSection() {
       extra: null,
     },
     {
-      icon: Percent,
-      label: "Pricing",
-      title: "2.5% commission only — nothing until you sell",
-      description:
-        "Pay when you make a sale. Nothing when you don't. No subscription, no setup fee, no hidden costs. Your risk stays at zero.",
-      extra: null,
-    },
-    {
       icon: Users,
       label: "Reach",
       title: "Get access to new customers — not just your existing ones",
@@ -381,6 +375,30 @@ function WhySellSection() {
       title: "Business performance analytics — know your numbers",
       description:
         "Track views, revenue, top-performing listings, and customer activity from your dashboard. Make smarter decisions with real data.",
+      extra: null,
+    },
+    {
+      icon: CalendarClock,
+      label: "Bookings",
+      title: "Customers book you — you control the calendar",
+      description:
+        "Take bookings straight from your profile and set the hours you actually work. Block out the times you're not available and let the diary handle the rest — no double-bookings, no 11pm “are you free Saturday?” messages.",
+      extra: null,
+    },
+    {
+      icon: MapPin,
+      label: "Local",
+      title: "Get found by customers in your area",
+      description:
+        "Customers search by location and see businesses near them first. You show up where you actually trade — your suburb, your city — not buried under someone three provinces away.",
+      extra: null,
+    },
+    {
+      icon: Zap,
+      label: "One place",
+      title: "Quote, book, pay — all in one place",
+      description:
+        "Enquiry to quote to booking to payment, in a single thread. No back-and-forth across three apps, no chasing a deposit, no wondering if the EFT actually landed.",
       extra: null,
     },
   ];
@@ -452,6 +470,12 @@ function ForCustomersSection() {
       description:
         "For services, message the business directly, get a quote, and agree on scope before any money changes hands.",
     },
+    {
+      icon: CalendarClock,
+      title: "Book in a few taps — at a time that suits you",
+      description:
+        "See when a business is actually available and book the slot you want. No phone tag, no waiting on a reply just to find out if they're free.",
+    },
   ];
 
   return (
@@ -469,7 +493,7 @@ function ForCustomersSection() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {points.map((p) => (
             <div
               key={p.title}
