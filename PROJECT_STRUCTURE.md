@@ -492,7 +492,7 @@ Each file wraps one TradeSafe GraphQL operation.
 | File | Purpose |
 |------|---------|
 | `money.ts` | ZAR formatting helpers (`formatZAR`, `centsToRand`, etc.) |
-| `fee-calculator.ts` | Computes the 7.5% Survex commission and TradeSafe fee on any amount |
+| `fee-calculator.ts` | Computes the 2.5% Survex commission and TradeSafe fee on any amount |
 | `storage.ts` | Supabase Storage helpers for uploading listing images and business logos |
 | `tradesafe-client.ts` | Authenticated GraphQL client for TradeSafe API requests |
 | `tradesafe-token.ts` | Fetches/refreshes the TradeSafe OAuth token stored on a profile |
