@@ -12,6 +12,11 @@ import {
   CalendarClock,
   MapPin,
   Zap,
+  Scissors,
+  Hand,
+  Eye,
+  Palette,
+  Brush,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
@@ -527,6 +532,103 @@ function ForCustomersSection() {
   );
 }
 
+// ── Popular Categories ────────────────────────────────────────────────────────
+
+/**
+ * Presentation-only category focus. These are hardcoded rather than read from
+ * the `categories` table because that table has no display-order column and
+ * `/api/categories` returns rows unordered — there is no way to express
+ * "beauty leads" in the data as it stands.
+ *
+ * Tiles link to /browse rather than /browse?q=<term>: the browse query
+ * searches business *name* only (see app/api/businesses/route.ts), so a
+ * category term there would return misleading results. Wire these to a real
+ * category filter when the browse API grows one.
+ */
+function PopularCategoriesSection() {
+  const featured = [
+    { icon: Scissors, label: "Hair & Braiding", examples: "Braids, weaves, locs, blowouts" },
+    { icon: Hand, label: "Nails", examples: "Gels, acrylics, fills, art" },
+    { icon: Eye, label: "Lashes & Brows", examples: "Extensions, lifts, tints, shaping" },
+    { icon: Palette, label: "Makeup & Skincare", examples: "Bridal, events, facials" },
+    { icon: Brush, label: "Barbering", examples: "Cuts, fades, beard trims" },
+  ];
+
+  const alsoOn = [
+    "Home Services",
+    "Professional Services",
+    "Food & Catering",
+    "Education & Training",
+    "Automotive",
+    "Fashion",
+    "Health & Wellness",
+    "Tech & Digital",
+  ];
+
+  return (
+    <section className="bg-white py-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-16 max-w-xl">
+          <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-4">
+            Popular on Survex
+          </p>
+          <h2 className="font-sans text-4xl sm:text-5xl font-bold text-slate-900 tracking-tight leading-tight mb-4">
+            Beauty and grooming,{" "}
+            <span className="text-slate-400">booked properly.</span>
+          </h2>
+          <p className="text-lg text-slate-500">
+            Hair, nails, lashes and brows — find someone near you, see what
+            they charge, and book the slot you want.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          {featured.map((cat) => (
+            <Link
+              key={cat.label}
+              href="/browse"
+              className="group rounded-2xl border border-slate-200 bg-white p-5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-200"
+            >
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary/8 group-hover:bg-primary/15 transition-colors mb-4">
+                <cat.icon className="w-5 h-5 text-primary" />
+              </div>
+              <h3 className="text-sm font-semibold text-slate-900 mb-1 leading-snug">
+                {cat.label}
+              </h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                {cat.examples}
+              </p>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-10 pt-8 border-t border-slate-200">
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-4">
+            Also on Survex
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {alsoOn.map((label) => (
+              <Link
+                key={label}
+                href="/browse"
+                className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-600 hover:border-primary/30 hover:text-primary hover:bg-white transition-colors"
+              >
+                {label}
+              </Link>
+            ))}
+            <Link
+              href="/browse"
+              className="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold text-primary hover:underline"
+            >
+              Browse all →
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ── How It Works ──────────────────────────────────────────────────────────────
 
 function HowItWorksSection() {
@@ -558,7 +660,7 @@ function HowItWorksSection() {
   ];
 
   return (
-    <section id="how-it-works" className="bg-white py-24">
+    <section id="how-it-works" className="bg-slate-50 py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-16 text-center">
           <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-4">
@@ -845,6 +947,7 @@ export default async function Home() {
       <HeroSection businessHref={businessHref} />
       <WhySellSection />
       <ForCustomersSection />
+      <PopularCategoriesSection />
       <HowItWorksSection />
       <FoundingSellerSection businessHref={businessHref} />
       <FooterSection businessHref={businessHref} customerHref={customerHref} />
