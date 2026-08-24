@@ -138,8 +138,11 @@ const revenueConfig = {
   service: { label: "Services", color: "#6366f1" },
 } satisfies ChartConfig;
 
-const viewsTxConfig = {
-  views: { label: "Views", color: "#3b82f6" },
+// Views are deliberately not shown on the dashboard for now — the count is
+// unreliable (every anonymous page load logs a view, with no way to tell one
+// visitor refreshing five times from five different visitors) until listing
+// views get a browser-side visitor id. See TESTING_CHECKLIST.md.
+const bookingsConfig = {
   productTx: { label: "Product bookings", color: "#f59e0b" },
   serviceTx: { label: "Service bookings", color: "#f97316" },
 } satisfies ChartConfig;
@@ -382,13 +385,11 @@ export default function AnalyticsDashboardClient() {
   }, [period, groupBy, groupByReady]);
 
   const revenueData = trends?.revenue ?? [];
-  const viewsTxData = trends?.viewsVsTransactions ?? [];
+  const bookingsData = trends?.viewsVsTransactions ?? [];
   const costData = trends?.costs ?? [];
   const profitData = trends?.profit ?? [];
   const hasRevenue = revenueData.some((p) => p.revenue !== 0);
-  const hasViewsTx = viewsTxData.some(
-    (p) => p.views !== 0 || p.transactions !== 0,
-  );
+  const hasBookings = bookingsData.some((p) => p.transactions !== 0);
   const hasCosts = costData.some((p) => p.costs !== 0);
   const hasProfit = profitData.some((p) => p.profit !== 0);
 
@@ -484,8 +485,8 @@ export default function AnalyticsDashboardClient() {
         </div>
       </div>
 
-      {/* Primary KPI row — the four things a seller acts on */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+      {/* Primary KPI row — the three things a seller acts on */}
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-1">
             <CardTitle className="text-xs sm:text-sm font-medium text-slate-500">Money in</CardTitle>
@@ -546,46 +547,25 @@ export default function AnalyticsDashboardClient() {
             )}
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardTitle className="text-xs sm:text-sm font-medium text-slate-500">Lookers who booked</CardTitle>
-          </CardHeader>
-          <CardContent className="text-lg sm:text-2xl font-bold">
-            {analytics.kpis.totalViews > 0 ? (
-              <span>
-                {analytics.kpis.totalTransactions} of{" "}
-                {analytics.kpis.totalViews}{" "}
-                <span className="text-sm font-normal text-slate-500">
-                  people who looked
-                </span>
-              </span>
-            ) : (
-              <span className="text-sm font-normal text-slate-400">
-                No views yet.
-              </span>
-            )}
-          </CardContent>
-        </Card>
       </div>
 
-      {/* Main chart — the most useful one for a seller with no sales yet,
-          because view bars show up before any booking does. */}
+      {/* Main chart. Views are intentionally not shown here for now — see
+          the note on bookingsConfig above. */}
       <Card>
         <CardHeader>
-          <CardTitle>Views and bookings</CardTitle>
+          <CardTitle>Bookings</CardTitle>
           <p className="text-xs text-slate-500">
-            Listing views compared with completed bookings (products +
-            services), per {groupBy}.
+            Completed bookings (products + services), per {groupBy}.
           </p>
         </CardHeader>
         <CardContent>
-          {hasViewsTx ? (
+          {hasBookings ? (
             <>
               <ChartContainer
-                config={viewsTxConfig}
+                config={bookingsConfig}
                 className="aspect-auto h-[240px] w-full"
               >
-                <BarChart data={viewsTxData} margin={{ left: 4, right: 8 }}>
+                <BarChart data={bookingsData} margin={{ left: 4, right: 8 }}>
                   <CartesianGrid vertical={false} />
                   <XAxis
                     dataKey="period"
@@ -611,23 +591,21 @@ export default function AnalyticsDashboardClient() {
                     }
                   />
                   <ChartLegend content={<ChartLegendContent />} />
-                  <Bar dataKey="views" fill="var(--color-views)" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="productTx" stackId="tx" fill="var(--color-productTx)" />
+                  <Bar dataKey="productTx" stackId="tx" fill="var(--color-productTx)" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="serviceTx" stackId="tx" fill="var(--color-serviceTx)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ChartContainer>
               <p className="mt-3 text-sm text-slate-600">
-                {analytics.kpis.totalViews} people looked at your listings.{" "}
-                {analytics.kpis.totalTransactions} booked.
+                {analytics.kpis.totalTransactions} booked this period.
               </p>
             </>
           ) : (
             <div className="space-y-1 py-16 text-center text-sm text-slate-500">
-              <p>No one has viewed your listings yet.</p>
+              <p>No bookings yet.</p>
               <p>
-                Add photos to your menu items —{" "}
+                Share your store link to get your first booking, or{" "}
                 <Link href="/dashboard/menu" className="text-primary underline">
-                  listings with photos get viewed more
+                  add photos to your menu items
                 </Link>
                 .
               </p>
