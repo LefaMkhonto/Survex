@@ -27,7 +27,7 @@ export const profiles = pgTable("profiles", {
   birthdate: timestamp("birthdate", {
     withTimezone: true,
     mode: "string",
-  }).defaultNow(),
+  }),
   ethnicity: text("ethnicity").default(""),
   gender: text("gender").default(""),
   employment_status: text("employment_status").default(""),
