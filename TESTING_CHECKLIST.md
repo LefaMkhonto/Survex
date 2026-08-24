@@ -6,6 +6,13 @@ For each test, use **two separate browser sessions** (or incognito) — one logg
 
 ---
 
+## Known Limitations (deliberate, tracked — not bugs)
+
+- **Listing views are not shown on the seller dashboard.** `actions/track-listing-view.ts` logs a `listing_views` row on every listing page load. Signed-in visitors are deduped for 30 minutes; anonymous visitors are not, because there is no cookie or session id to tell one visitor refreshing five times from five different visitors apart — deduping by listing ID alone would collapse all anonymous traffic into a single view and undercount badly instead. Rather than show a number known to be inflated, the "Lookers who booked" KPI and the raw view count on the "Views and bookings" chart were removed from `components/dashboard/analytics/AnalyticsDashboardClient.tsx` (now titled "Bookings", showing only accurate booking counts). `totalViews` is still returned by `/api/analytics` and computed in `src/lib/analytics/queries.ts::getTotalViews` — only the seller-facing display was pulled.
+  **To re-enable:** give anonymous visitors a first-party cookie-based visitor id (set on first listing view, read back on subsequent ones) so the dedupe query in `track-listing-view.ts` can match anonymous repeats the same way it already matches signed-in ones. Once that's in place, restore the Views KPI and chart bar.
+
+---
+
 ## 0. Pre-Deployment Prerequisites (do these BEFORE testing — they gate the whole checklist)
 
 These are operational, not features. If any is missing, sections below will appear "broken" when the code is actually fine.

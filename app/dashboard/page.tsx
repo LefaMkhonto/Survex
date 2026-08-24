@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getSellerProductOrders } from "@/actions/product-orders";
+import { getTotalRevenue } from "@/src/lib/analytics/queries";
 import SendForDeliveryModal from "@/components/dashboard/SendForDeliveryModal";
 import ConfirmDeliveryButton from "@/components/dashboard/ConfirmDeliveryButton";
 import ShareStoreButton from "@/components/dashboard/ShareStoreButton";
@@ -12,6 +13,10 @@ import { db } from "@/src/db";
 import { businesses } from "@/src/db/schema";
 import { eq } from "drizzle-orm";
 import { MessageSquare, BookOpen } from "lucide-react";
+import {
+  isTerminalTradeSafeAllocationState,
+  TRADE_SAFE_ALLOCATION_STATES,
+} from "@/src/lib/milestone-state";
 
 const STATUS_LABELS: Record<string, string> = {
   payment_pending: "Payment Pending",
@@ -67,18 +72,25 @@ export default async function DashboardPage() {
       })
     : null;
 
-  const productOrdersResult = await getSellerProductOrders();
-  const productOrders = productOrdersResult.orders ?? [];
-
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const revenueThisMonth = productOrders
-    .filter(
-      (o) =>
-        o.status === "funds_released" && new Date(o.created_at) >= startOfMonth,
-    )
-    .reduce((sum, o) => sum + o.total_amount, 0);
 
+  // Money in this month = product orders + service milestones with funds
+  // released, dated by release date (not order-placed date) so this agrees
+  // with /dashboard/analytics. getTotalRevenue covers sellers with only
+  // product orders, only services, or both.
+  const [productOrdersResult, revenue] = await Promise.all([
+    getSellerProductOrders(),
+    business
+      ? getTotalRevenue(business.id, "custom", startOfMonth, now)
+      : Promise.resolve({ products: 0, services: 0, total: 0 }),
+  ]);
+  const productOrders = productOrdersResult.orders ?? [];
+  const revenueThisMonth = revenue.total;
+
+  // Product orders that are still open (used for the "Active Orders" list
+  // below, and rolled into the "Jobs in progress" stat card together with
+  // in-progress service milestones — see inProgressMilestones below).
   const activeOrders = productOrders.filter(
     (o) => o.status !== "funds_released" && o.status !== "cancelled",
   );
@@ -97,6 +109,24 @@ export default async function DashboardPage() {
   } catch {
     // non-fatal
   }
+
+  // Service milestones that represent committed, in-progress work: a
+  // milestone starts out "pending" while its quote is still awaiting the
+  // customer's response, so we exclude those (still negotiating, not
+  // committed work yet) as well as terminal states (paid out, cancelled,
+  // refunded, etc. — no longer "in progress"). PAYMENT_FAILED/PAYMENT_ERROR
+  // are also excluded even though they aren't terminal — a failed payment
+  // isn't a job the seller can work on. DISPUTED / DISPUTED_EXTENDED /
+  // DISPUTED_RENEGOTIATE are deliberately still counted as in-progress: the
+  // job is live and needs the seller's attention, unlike a failed payment.
+  const inProgressMilestones = milestoneEvents.filter(
+    (m) =>
+      m.status !== "pending" &&
+      !isTerminalTradeSafeAllocationState(m.status) &&
+      m.status !== TRADE_SAFE_ALLOCATION_STATES.PAYMENT_FAILED &&
+      m.status !== TRADE_SAFE_ALLOCATION_STATES.PAYMENT_ERROR,
+  );
+  const jobsInProgress = activeOrders.length + inProgressMilestones.length;
 
   // Chats + quotes
   let chatRows: ConversationRow[] = [];
@@ -157,29 +187,34 @@ export default async function DashboardPage() {
       {/* ── Stat cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         <div className="bg-white rounded-xl border border-slate-200 p-5">
-          <p className="text-xs text-slate-500 mb-1">Revenue this month</p>
+          <p className="text-xs text-slate-500 mb-1">Money in this month</p>
           <p className="text-2xl font-bold text-slate-900">
             R{revenueThisMonth.toFixed(2)}
           </p>
-          <Link
-            href="/dashboard/analytics"
-            className="text-xs text-primary mt-1 inline-block"
-          >
-            View analytics →
-          </Link>
+          {revenueThisMonth === 0 ? (
+            <p className="text-xs text-slate-500 mt-1">
+              {business
+                ? "Share your store link above to land your first order."
+                : "Finish setting up your store to start earning."}
+            </p>
+          ) : (
+            <Link
+              href="/dashboard/analytics"
+              className="text-xs text-primary mt-1 inline-block"
+            >
+              View analytics →
+            </Link>
+          )}
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-5">
-          <p className="text-xs text-slate-500 mb-1">Active orders</p>
-          <p className="text-2xl font-bold text-slate-900">{activeOrders.length}</p>
-          <Link
-            href="/dashboard/orders"
-            className="text-xs text-primary mt-1 inline-block"
-          >
-            See all orders →
-          </Link>
+          <p className="text-xs text-slate-500 mb-1">Jobs in progress</p>
+          <p className="text-2xl font-bold text-slate-900">{jobsInProgress}</p>
+          <p className="text-xs text-slate-500 mt-1">
+            {activeOrders.length} product · {inProgressMilestones.length} service
+          </p>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-5">
-          <p className="text-xs text-slate-500 mb-1">Active conversations</p>
+          <p className="text-xs text-slate-500 mb-1">Conversations</p>
           <p className="text-2xl font-bold text-slate-900">{chatCount}</p>
           <Link
             href="/dashboard/chats"

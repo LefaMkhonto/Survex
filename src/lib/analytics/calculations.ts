@@ -45,21 +45,6 @@ export function calculateResponseRate(
 }
 
 /**
- * Calculate average rating
- * @param totalRating - sum of all ratings
- * @param reviewCount - number of reviews
- * @returns average rating (1-5)
- */
-export function calculateAverageRating(
-  totalRating: number,
-  reviewCount: number,
-): number {
-  if (reviewCount === 0) return 0;
-  const average = totalRating / reviewCount;
-  return Math.round(average * 100) / 100; // 2 decimal places
-}
-
-/**
  * Calculate first response time in hours
  * @param receivedAt - timestamp when first message received
  * @param repliedAt - timestamp when first reply sent

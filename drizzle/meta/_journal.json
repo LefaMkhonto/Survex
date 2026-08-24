@@ -225,6 +225,13 @@
       "when": 1787315130331,
       "tag": "0031_fix_automotive_category_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1787508468140,
+      "tag": "0032_fix_profiles_birthdate_no_default",
+      "breakpoints": true
     }
   ]
 }
