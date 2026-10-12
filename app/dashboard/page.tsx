@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getSellerProductOrders } from "@/actions/product-orders";
@@ -12,7 +13,10 @@ import { createClient } from "@/lib/supabase/server";
 import { db } from "@/src/db";
 import { businesses, profiles } from "@/src/db/schema";
 import { getClientToken } from "@/src/graphql/queries/get-client-token";
-import { getStoreReadiness } from "@/src/lib/store-visibility";
+import {
+  getStoreReadiness,
+  type StoreReadiness,
+} from "@/src/lib/store-visibility";
 import StoreSetupChecklist, {
   type BankStatus,
 } from "@/components/dashboard/StoreSetupChecklist";
@@ -67,16 +71,43 @@ async function getBankStatus(userId: string): Promise<BankStatus> {
       columns: { tradesafe_token: true },
     });
     if (!profile?.tradesafe_token) return "not_done";
-    const result = (await Promise.race([
-      getClientToken(profile.tradesafe_token),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("timeout")), 4000),
-      ),
-    ])) as { token?: { bankAccount?: { accountNumber?: string | null } | null } };
-    return result?.token?.bankAccount?.accountNumber ? "done" : "not_done";
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const result = (await Promise.race([
+        getClientToken(profile.tradesafe_token),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error("timeout")), 4000);
+        }),
+      ])) as { token?: { bankAccount?: { accountNumber?: string | null } | null } };
+      return result?.token?.bankAccount?.accountNumber ? "done" : "not_done";
+    } finally {
+      clearTimeout(timer);
+    }
   } catch {
     return "unknown";
   }
+}
+
+// Streams in after the rest of the dashboard: the TradeSafe bank lookup can
+// take seconds, so it must not hold up the first paint. Until it resolves the
+// Suspense fallback renders the same checklist with the bank step "checking".
+async function SetupChecklistWithBank({
+  userId,
+  businessId,
+  readiness,
+}: {
+  userId: string;
+  businessId: string | null;
+  readiness: StoreReadiness | null;
+}) {
+  const bank = await getBankStatus(userId);
+  return (
+    <StoreSetupChecklist
+      businessId={businessId}
+      readiness={readiness}
+      bank={bank}
+    />
+  );
 }
 
 export default async function DashboardPage() {
@@ -104,17 +135,15 @@ export default async function DashboardPage() {
   // released, dated by release date (not order-placed date) so this agrees
   // with /dashboard/analytics. getTotalRevenue covers sellers with only
   // product orders, only services, or both.
-  const [productOrdersResult, revenue, readiness, bankStatus] =
-    await Promise.all([
-      getSellerProductOrders(),
-      business
-        ? getTotalRevenue(business.id, "custom", startOfMonth, now)
-        : Promise.resolve({ products: 0, services: 0, total: 0 }),
-      business
-        ? getStoreReadiness(business.id).catch(() => null)
-        : Promise.resolve(null),
-      user ? getBankStatus(user.id) : Promise.resolve("unknown" as BankStatus),
-    ]);
+  const [productOrdersResult, revenue, readiness] = await Promise.all([
+    getSellerProductOrders(),
+    business
+      ? getTotalRevenue(business.id, "custom", startOfMonth, now)
+      : Promise.resolve({ products: 0, services: 0, total: 0 }),
+    business
+      ? getStoreReadiness(business.id).catch(() => null)
+      : Promise.resolve(null),
+  ]);
   const storeIsLive = readiness?.isLive ?? false;
   const productOrders = productOrdersResult.orders ?? [];
   const revenueThisMonth = revenue.total;
@@ -215,11 +244,29 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <StoreSetupChecklist
-        businessId={business?.id ?? null}
-        readiness={readiness}
-        bank={bankStatus}
-      />
+      {user ? (
+        <Suspense
+          fallback={
+            <StoreSetupChecklist
+              businessId={business?.id ?? null}
+              readiness={readiness}
+              bank="checking"
+            />
+          }
+        >
+          <SetupChecklistWithBank
+            userId={user.id}
+            businessId={business?.id ?? null}
+            readiness={readiness}
+          />
+        </Suspense>
+      ) : (
+        <StoreSetupChecklist
+          businessId={business?.id ?? null}
+          readiness={readiness}
+          bank="unknown"
+        />
+      )}
 
       {/* ── Stat cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">

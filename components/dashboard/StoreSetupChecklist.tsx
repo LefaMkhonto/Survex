@@ -2,7 +2,8 @@ import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Circle, ExternalLink } from "lucide-react";
 import type { StoreReadiness } from "@/src/lib/store-visibility";
 
-export type BankStatus = "done" | "not_done" | "unknown";
+// "checking" is the streaming placeholder while TradeSafe answers.
+export type BankStatus = "done" | "not_done" | "unknown" | "checking";
 
 type Step = {
   key: string;
@@ -134,12 +135,17 @@ export default function StoreSetupChecklist({
     detail:
       bank === "done"
         ? "Your bank account is saved."
-        : bank === "unknown"
-          ? "We couldn't check — open Finances to confirm."
-          : "We need this to pay you. You can go live without it.",
+        : bank === "checking"
+          ? "Checking your bank details…"
+          : bank === "unknown"
+            ? "We couldn't check — open Finances to confirm."
+            : "We need this to pay you. You can go live without it.",
     done: bank === "done",
     href: "/dashboard/finances",
-    cta: bank === "unknown" ? "Open Finances" : "Add bank details",
+    cta:
+      bank === "unknown" || bank === "checking"
+        ? "Open Finances"
+        : "Add bank details",
     highlight: isLive,
   });
 
