@@ -12,7 +12,9 @@ import {
   orders,
   order_items,
 } from "@/src/db/schema";
+import { createClient } from "@/lib/supabase/server";
 import { getSignedUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
+import { isListingVisible } from "@/src/lib/store-visibility";
 
 const toNumberOrNull = (value: string | number | null | undefined) => {
   const parsed = Number(value);
@@ -195,6 +197,30 @@ export async function GET(
           ),
         })
       : null;
+
+    // Customers may only see listings they can actually act on: available,
+    // and (for services) with an active request form. A visible listing also
+    // means the store is live. The owner can always preview their own listing.
+    // Rule lives in src/lib/store-visibility.ts so browse, sitemap and this
+    // page can't disagree.
+    const isVisible = await isListingVisible(listingItem.id);
+
+    if (!isVisible) {
+      let isOwner = false;
+      if (business.profiles_id) {
+        const supabase = await createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        isOwner = Boolean(user && user.id === business.profiles_id);
+      }
+      if (!isOwner) {
+        return NextResponse.json(
+          { error: "Listing not found" },
+          { status: 404 },
+        );
+      }
+    }
 
     return NextResponse.json({
       business,

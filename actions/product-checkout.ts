@@ -7,6 +7,7 @@ import { eq, inArray } from "drizzle-orm";
 import { createTradeSafeTransactionForProductOrder } from "@/src/lib/product-tradesafe";
 import { calculateDeliveryFee } from "@/src/lib/fee-calculator";
 import { revalidatePath } from "next/cache";
+import { isListingVisible } from "@/src/lib/store-visibility";
 
 interface CheckoutResult {
   success?: string;
@@ -73,6 +74,23 @@ export async function checkoutProductCart(deliveryAddress?: DeliveryAddress): Pr
     }
 
     const listingMap = new Map(listings.map((row) => [row.id, row]));
+
+    // Items can sit in a cart after the seller switches them off. Re-check
+    // visibility here, before any order or TradeSafe transaction is created.
+    const visibility = await Promise.all(
+      listings.map(async (row) => ({
+        title: row.title,
+        visible: await isListingVisible(row.id),
+      })),
+    );
+    const unavailable = visibility.filter((v) => !v.visible).map((v) => v.title);
+    if (unavailable.length > 0) {
+      return {
+        error: `No longer available: ${unavailable.join(", ")}. Remove ${
+          unavailable.length === 1 ? "it" : "them"
+        } from your cart to continue.`,
+      };
+    }
 
     // Step 3: Validate single seller constraint
     const businessIds = new Set<string>();

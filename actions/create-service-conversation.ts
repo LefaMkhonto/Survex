@@ -11,6 +11,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import { createServiceConversationSchema } from "@/validation/service-chat";
 import { revalidatePath } from "next/cache";
+import { isListingVisible } from "@/src/lib/store-visibility";
 
 export const createServiceConversation = async (values: {
   listingId: string;
@@ -66,6 +67,12 @@ export const createServiceConversation = async (values: {
         success: "Conversation already exists",
         conversationId: existingConversation.id,
       };
+    }
+
+    // New enquiries only for services customers can actually see (available,
+    // with an active request form). Existing chats above stay reachable.
+    if (!(await isListingVisible(listingRecord.id))) {
+      return { error: "This service isn't taking bookings right now." };
     }
 
     const business = await db.query.businesses.findFirst({

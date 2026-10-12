@@ -1,5 +1,10 @@
 import ServiceFormBuilderSection from "@/components/dashboard/forms/ServiceFormBuilderSection";
 import { cookies } from "next/headers";
+import { eq } from "drizzle-orm";
+import { createClient } from "@/lib/supabase/server";
+import { db } from "@/src/db";
+import { businesses } from "@/src/db/schema";
+import { getStoreReadiness } from "@/src/lib/store-visibility";
 
 type DashboardFormRow = {
   id: string;
@@ -72,14 +77,52 @@ export default async function DashboardFormsPage() {
   const { serviceSections, forms, rows } =
     (await response.json()) as DashboardFormsResponse;
 
+  let missing: { id: string; title: string }[] = [];
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const business = user
+      ? await db.query.businesses.findFirst({
+          where: eq(businesses.profiles_id, user.id),
+          columns: { id: true },
+        })
+      : null;
+    if (business) {
+      missing = (await getStoreReadiness(business.id)).servicesMissingForm;
+    }
+  } catch {
+    missing = [];
+  }
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight mb-2">Service Forms</h1>
         <p className="text-sm text-slate-500">
-          Manage custom inquiry forms for your service sections.
+          Customers can only book a service once it has a request form.
+          Services without one stay hidden.
         </p>
       </div>
+
+      {missing.length > 0 ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-sm font-semibold text-amber-900">
+            {missing.length === 1
+              ? "1 service is hidden from customers"
+              : `${missing.length} services are hidden from customers`}
+          </p>
+          <p className="text-xs text-amber-800 mt-0.5 mb-2">
+            Create a form for the section these are in, and they&apos;ll show up.
+          </p>
+          <ul className="list-disc pl-5 text-sm text-amber-900 space-y-0.5">
+            {missing.map((s) => (
+              <li key={s.id}>{s.title}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <ServiceFormBuilderSection
         serviceSections={serviceSections}

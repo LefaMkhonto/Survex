@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -12,6 +14,7 @@ interface ItemCardProps {
   type: string;
   availability: boolean;
   preparationTime?: string;
+  hiddenNeedsForm?: boolean;
 }
 
 export default function ItemCard({
@@ -24,6 +27,7 @@ export default function ItemCard({
   type,
   availability,
   preparationTime,
+  hiddenNeedsForm = false,
 }: ItemCardProps) {
   return (
     <Card className={!availability ? "opacity-60" : ""}>
@@ -77,6 +81,15 @@ export default function ItemCard({
                 {availability ? "Available" : "Unavailable"}
               </Badge>
             </div>
+            {hiddenNeedsForm ? (
+              <Link
+                href="/dashboard/forms"
+                className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800"
+              >
+                <AlertTriangle className="w-3 h-3" />
+                Hidden — needs a request form
+              </Link>
+            ) : null}
           </div>
         </div>
       </CardContent>

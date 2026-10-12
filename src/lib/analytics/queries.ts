@@ -1154,24 +1154,36 @@ export async function getCostTrend(
     // "all" intentionally skips generate_series (see getRevenueTrend's
     // comment) to avoid building a dense bucket list across the platform's
     // whole history, so there is no fixed set of day/week buckets to spread
-    // each month's cost across here — just report one point per month that
-    // actually has cost entries, as before.
+    // each month's cost across here — just report one point per bucket that
+    // actually has cost entries. Each month's value is its PRO-RATED figure
+    // (the current month only counts up to now), the same number
+    // getTotalCostOfSales uses, so the chart and the KPI agree on "all".
     const rows = await db.execute(sql`
-      select date_trunc(${unit}, ce.entry_date)::text as period,
-             coalesce(sum(ce.total_cost), 0)::numeric as costs
+      select date_trunc(${unit}, date_trunc('month', ce.entry_date))::text as period,
+             date_trunc('month', ce.entry_date)::text as month
       from cost_entries ce
       where ce.business_id = ${businessId}
         and ce.entry_date is not null
-      group by 1
+      group by 2
       order by 1 asc;
     `);
+    const monthlyCosts = await getProRatedMonthlyCosts(businessId, from, to);
 
-    return (
-      rows as unknown as Array<{
-        period: string;
-        costs: string | number | null;
-      }>
-    ).map((r) => ({ period: r.period, costs: parseNumeric(r.costs) }));
+    const byPeriod = new Map<string, number>();
+    (rows as unknown as Array<{ period: string; month: string }>).forEach(
+      (r) => {
+        byPeriod.set(
+          r.period,
+          (byPeriod.get(r.period) ?? 0) +
+            (monthlyCosts.get(r.month.slice(0, 7)) ?? 0),
+        );
+      },
+    );
+
+    return Array.from(byPeriod, ([period, costs]) => ({
+      period,
+      costs: parseNumeric(costs),
+    }));
   }
 
   // Same bucket boundaries the revenue/views trends use, so period keys line
@@ -1223,13 +1235,23 @@ export async function getCostTrend(
     bucketsPerMonth.set(monthKey, (bucketsPerMonth.get(monthKey) ?? 0) + 1);
   });
 
+  // Rounding each bucket to cents independently drifts the series total away
+  // from the KPI by up to half a cent per bucket (≈R0.45 over 90 days). So
+  // round each month's share to cents once, give every bucket the floored
+  // even split, and hand the leftover cents out one each to the month's first
+  // buckets — each month then sums to exactly its rounded pro-rated total and
+  // no bucket goes negative.
+  const seenPerMonth = new Map<string, number>();
+
   return buckets.map((bucket) => {
     const monthKey = bucket.slice(0, 7);
-    const monthProRated = monthlyCosts.get(monthKey) ?? 0;
+    const monthTotalCents = Math.round((monthlyCosts.get(monthKey) ?? 0) * 100);
     const bucketCount = bucketsPerMonth.get(monthKey) ?? 1;
-    return {
-      period: bucket,
-      costs: parseNumeric(monthProRated / bucketCount),
-    };
+    const index = seenPerMonth.get(monthKey) ?? 0;
+    seenPerMonth.set(monthKey, index + 1);
+    const base = Math.floor(monthTotalCents / bucketCount);
+    const leftover = monthTotalCents - base * bucketCount;
+    const cents = base + (index < leftover ? 1 : 0);
+    return { period: bucket, costs: cents / 100 };
   });
 }

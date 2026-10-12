@@ -8,6 +8,7 @@ import {
   product_cart,
 } from "@/src/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
+import { isListingVisible } from "@/src/lib/store-visibility";
 
 type SelectedCustomisationOption = {
   optionId: string;
@@ -115,6 +116,11 @@ export async function addProductToCart(input: {
         error:
           "Only product listings can be added to cart. Use chat for service listings.",
       };
+    }
+
+    // Stale links / old tabs: the seller may have switched this off since.
+    if (!(await isListingVisible(listingRecord.id))) {
+      return { error: "This item isn't available right now." };
     }
 
     const quantityToAdd = Math.max(1, Math.floor(input.quantity || 1));

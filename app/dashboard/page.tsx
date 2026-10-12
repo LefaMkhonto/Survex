@@ -10,7 +10,12 @@ import MilestoneCalendarWidget, {
 } from "@/components/dashboard/MilestoneCalendarWidget";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/src/db";
-import { businesses } from "@/src/db/schema";
+import { businesses, profiles } from "@/src/db/schema";
+import { getClientToken } from "@/src/graphql/queries/get-client-token";
+import { getStoreReadiness } from "@/src/lib/store-visibility";
+import StoreSetupChecklist, {
+  type BankStatus,
+} from "@/components/dashboard/StoreSetupChecklist";
 import { eq } from "drizzle-orm";
 import { MessageSquare, BookOpen } from "lucide-react";
 import {
@@ -54,6 +59,26 @@ type QuoteRow = {
   total: string | number;
 };
 
+// Read-only bank check. Never throws; a slow/failed lookup is "unknown".
+async function getBankStatus(userId: string): Promise<BankStatus> {
+  try {
+    const profile = await db.query.profiles.findFirst({
+      where: eq(profiles.id, userId),
+      columns: { tradesafe_token: true },
+    });
+    if (!profile?.tradesafe_token) return "not_done";
+    const result = (await Promise.race([
+      getClientToken(profile.tradesafe_token),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("timeout")), 4000),
+      ),
+    ])) as { token?: { bankAccount?: { accountNumber?: string | null } | null } };
+    return result?.token?.bankAccount?.accountNumber ? "done" : "not_done";
+  } catch {
+    return "unknown";
+  }
+}
+
 export default async function DashboardPage() {
   const cookieStore = await cookies();
   const cookieHeader = cookieStore
@@ -79,12 +104,18 @@ export default async function DashboardPage() {
   // released, dated by release date (not order-placed date) so this agrees
   // with /dashboard/analytics. getTotalRevenue covers sellers with only
   // product orders, only services, or both.
-  const [productOrdersResult, revenue] = await Promise.all([
-    getSellerProductOrders(),
-    business
-      ? getTotalRevenue(business.id, "custom", startOfMonth, now)
-      : Promise.resolve({ products: 0, services: 0, total: 0 }),
-  ]);
+  const [productOrdersResult, revenue, readiness, bankStatus] =
+    await Promise.all([
+      getSellerProductOrders(),
+      business
+        ? getTotalRevenue(business.id, "custom", startOfMonth, now)
+        : Promise.resolve({ products: 0, services: 0, total: 0 }),
+      business
+        ? getStoreReadiness(business.id).catch(() => null)
+        : Promise.resolve(null),
+      user ? getBankStatus(user.id) : Promise.resolve("unknown" as BankStatus),
+    ]);
+  const storeIsLive = readiness?.isLive ?? false;
   const productOrders = productOrdersResult.orders ?? [];
   const revenueThisMonth = revenue.total;
 
@@ -184,6 +215,12 @@ export default async function DashboardPage() {
         </div>
       </div>
 
+      <StoreSetupChecklist
+        businessId={business?.id ?? null}
+        readiness={readiness}
+        bank={bankStatus}
+      />
+
       {/* ── Stat cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         <div className="bg-white rounded-xl border border-slate-200 p-5">
@@ -193,9 +230,9 @@ export default async function DashboardPage() {
           </p>
           {revenueThisMonth === 0 ? (
             <p className="text-xs text-slate-500 mt-1">
-              {business
+              {business && storeIsLive
                 ? "Share your store link above to land your first order."
-                : "Finish setting up your store to start earning."}
+                : "Finish setting up your store (see above) so customers can find you."}
             </p>
           ) : (
             <Link

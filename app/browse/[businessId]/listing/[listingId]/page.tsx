@@ -12,6 +12,7 @@ import { Star } from "lucide-react";
 import { db } from "@/src/db";
 import { businesses, listing } from "@/src/db/schema";
 import { eq } from "drizzle-orm";
+import { isListingVisible } from "@/src/lib/store-visibility";
 import { getPublicUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
 
 type ListingDetailResponse = {
@@ -92,6 +93,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
     if (!business) {
       return { title: "Listing not found" };
+    }
+
+    // Hidden listings (switched off, or store not live) must not be indexed
+    // or leak their details; the page itself 404s for customers.
+    if (!(await isListingVisible(listingItem.id))) {
+      return { title: "Listing not found", robots: { index: false, follow: false } };
     }
 
     const title = `${listingItem.title} — ${business.name}`;

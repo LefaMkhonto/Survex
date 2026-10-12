@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, X, ArrowLeft } from "lucide-react";
 import Sidebar, { type NavItem } from "@/components/dashboard/Sidebar";
+import SellerTour from "@/components/dashboard/SellerTour";
 import { cn } from "@/lib/utils";
 
 interface DashboardShellProps {
@@ -12,6 +13,7 @@ interface DashboardShellProps {
   businessName?: string;
   email?: string;
   logoUrl?: string;
+  tour?: boolean;
 }
 
 export default function DashboardShell({
@@ -20,8 +22,12 @@ export default function DashboardShell({
   businessName,
   email,
   logoUrl,
+  tour,
 }: DashboardShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [tourRunning, setTourRunning] = useState(false);
+  // Seller-only: auto-enabled when the nav includes the seller Menu page.
+  const tourEnabled = tour ?? navItems.some((i) => i.href === "/dashboard/menu");
 
   useEffect(() => {
     document.body.classList.toggle("overflow-hidden", drawerOpen);
@@ -84,6 +90,7 @@ export default function DashboardShell({
           email={email}
           logoUrl={logoUrl}
           onNavClick={() => setDrawerOpen(false)}
+          onStartTour={tourEnabled ? () => setTourRunning(true) : undefined}
         />
       </div>
 
@@ -91,6 +98,14 @@ export default function DashboardShell({
       <main className="flex-1 overflow-auto pt-14 lg:pt-0">
         {children}
       </main>
+
+      {tourEnabled && (
+        <SellerTour
+          running={tourRunning}
+          onRunningChange={setTourRunning}
+          setDrawerOpen={setDrawerOpen}
+        />
+      )}
     </div>
   );
 }

@@ -52,9 +52,10 @@ interface OverviewTabProps {
   sections: Section[];
   listings: Listing[];
   sectionFormStatus?: Record<string, boolean>;
+  missingFormIds?: string[];
 }
 
-export default function OverviewTab({ sections, listings, sectionFormStatus = {} }: OverviewTabProps) {
+export default function OverviewTab({ sections, listings, sectionFormStatus = {}, missingFormIds = [] }: OverviewTabProps) {
   const [editingSection, setEditingSection] = useState<Section | null>(null);
   const [addingItemForSection, setAddingItemForSection] = useState<
     string | null
@@ -168,6 +169,7 @@ export default function OverviewTab({ sections, listings, sectionFormStatus = {}
                         type={listing.type}
                         availability={listing.availability ?? true}
                         preparationTime={listing.preparation_time || undefined}
+                        hiddenNeedsForm={missingFormIds.includes(listing.id)}
                       />
                     ))}
                   </div>

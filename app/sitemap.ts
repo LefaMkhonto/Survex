@@ -1,7 +1,10 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/src/db";
-import { businesses, listing } from "@/src/db/schema";
-import { eq } from "drizzle-orm";
+import { businesses } from "@/src/db/schema";
+import {
+  businessIsLiveCondition,
+  getVisibleListings,
+} from "@/src/lib/store-visibility";
 
 const BASE_URL = "https://survex.co.za";
 
@@ -27,41 +30,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  const activeListings = await db
+  const liveBusinesses = await db
     .select({
-      id: listing.id,
-      businessId: listing.business_id,
+      id: businesses.id,
+      updatedAt: businesses.updated_at,
     })
-    .from(listing)
-    .where(eq(listing.availability, true));
+    .from(businesses)
+    .where(businessIsLiveCondition(businesses.id));
 
-  const businessIdsWithActiveListings = new Set(
-    activeListings.map((l) => l.businessId).filter((id): id is string => Boolean(id)),
-  );
+  const businessRoutes: MetadataRoute.Sitemap = liveBusinesses.map((b) => ({
+    url: `${BASE_URL}/browse/${b.id}`,
+    lastModified: b.updatedAt ? new Date(b.updatedAt) : undefined,
+    changeFrequency: "weekly",
+    priority: 0.7,
+  }));
 
-  const businessRows =
-    businessIdsWithActiveListings.size > 0
-      ? await db
-          .select({
-            id: businesses.id,
-            updatedAt: businesses.updated_at,
-          })
-          .from(businesses)
-      : [];
+  const visibleListings = await getVisibleListings();
 
-  const businessRoutes: MetadataRoute.Sitemap = businessRows
-    .filter((b) => businessIdsWithActiveListings.has(b.id))
-    .map((b) => ({
-      url: `${BASE_URL}/browse/${b.id}`,
-      lastModified: b.updatedAt ? new Date(b.updatedAt) : undefined,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    }));
-
-  const listingRoutes: MetadataRoute.Sitemap = activeListings
-    .filter((l) => l.businessId)
+  // A visible listing implies a live business, but filter explicitly anyway.
+  const liveBusinessIds = new Set(liveBusinesses.map((b) => b.id));
+  const listingRoutes: MetadataRoute.Sitemap = visibleListings
+    .filter((l) => liveBusinessIds.has(l.business_id))
     .map((l) => ({
-      url: `${BASE_URL}/browse/${l.businessId}/listing/${l.id}`,
+      url: `${BASE_URL}/browse/${l.business_id}/listing/${l.id}`,
       changeFrequency: "weekly",
       priority: 0.6,
     }));

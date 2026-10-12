@@ -8,6 +8,8 @@ import {
   listing,
   service_forms,
 } from "@/src/db/schema";
+import { createClient } from "@/lib/supabase/server";
+import { isBusinessLive } from "@/src/lib/store-visibility";
 import { getSignedUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
 
 type ListingRow = typeof listing.$inferSelect;
@@ -112,6 +114,24 @@ export async function GET(
       );
     }
 
+    // Stores with nothing customers can buy are only visible to their owner.
+    const isLive = await isBusinessLive(business.id);
+    let isOwner = false;
+    if (business.profiles_id) {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      isOwner = Boolean(user && user.id === business.profiles_id);
+    }
+
+    if (!isLive && !isOwner) {
+      return NextResponse.json(
+        { error: "Store not available" },
+        { status: 404 },
+      );
+    }
+
     const sections = await db.query.business_sections.findMany({
       where: eq(business_sections.business_id, business.id),
       orderBy: [asc(business_sections.display_order)],
@@ -205,6 +225,8 @@ export async function GET(
 
     return NextResponse.json({
       business: { ...business, categoryLabels },
+      isLive,
+      isOwner,
       sections,
       serviceListings: serviceListings.map(mapListingForDisplay),
       productListings: productListings.map(mapListingForDisplay),

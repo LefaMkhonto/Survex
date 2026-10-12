@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Home, ShoppingBag, ShoppingCart, Search, Settings,
   UtensilsCrossed, MessageSquare, FileText, ReceiptText,
-  Flag, BarChart3, Wallet, ArrowLeft,
+  Flag, BarChart3, Wallet, ArrowLeft, Compass,
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import SignOutButton from "@/components/dashboard/SignOutButton";
@@ -42,6 +42,7 @@ interface SidebarProps {
   email?: string;
   logoUrl?: string;
   onNavClick?: () => void;
+  onStartTour?: () => void;
 }
 
 export default function Sidebar({
@@ -50,6 +51,7 @@ export default function Sidebar({
   email,
   logoUrl,
   onNavClick,
+  onStartTour,
 }: SidebarProps) {
   const pathname = usePathname();
 
@@ -108,6 +110,7 @@ export default function Sidebar({
             <Link
               key={item.href}
               href={item.href}
+              data-tour={`nav-${item.icon}`}
               onClick={onNavClick}
               className={cn(
                 "flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors",
@@ -126,7 +129,20 @@ export default function Sidebar({
       <Separator />
 
       {/* Sign Out */}
-      <div className="p-4">
+      <div className="p-4 space-y-1">
+        {onStartTour && (
+          <button
+            type="button"
+            onClick={() => {
+              onNavClick?.();
+              onStartTour();
+            }}
+            className="flex w-full items-center gap-3 px-3 py-2 min-h-10 text-sm font-medium rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+          >
+            <Compass className="h-5 w-5 shrink-0" />
+            Take the tour
+          </button>
+        )}
         <SignOutButton />
       </div>
     </aside>
