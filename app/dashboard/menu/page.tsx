@@ -2,7 +2,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import OverviewTab from "@/components/dashboard/menu/OverviewTab";
 import CategoriesTab from "@/components/dashboard/menu/CategoriesTab";
 import ItemsTab from "@/components/dashboard/menu/ItemsTab";
+import MenuVisibilityBanner from "@/components/dashboard/menu/MenuVisibilityBanner";
 import { cookies } from "next/headers";
+import { eq } from "drizzle-orm";
+import { createClient } from "@/lib/supabase/server";
+import { db } from "@/src/db";
+import { businesses } from "@/src/db/schema";
+import {
+  getStoreReadiness,
+  type StoreReadiness,
+} from "@/src/lib/store-visibility";
 
 export default async function MenuPage() {
   // Fetch menu data from API endpoint
@@ -26,6 +35,26 @@ export default async function MenuPage() {
 
   const { sections, listings, sectionFormStatus } = await response.json();
 
+  // Store visibility (non-fatal if it fails)
+  let readiness: StoreReadiness | null = null;
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const business = user
+      ? await db.query.businesses.findFirst({
+          where: eq(businesses.profiles_id, user.id),
+          columns: { id: true },
+        })
+      : null;
+    if (business) readiness = await getStoreReadiness(business.id);
+  } catch {
+    readiness = null;
+  }
+
+  const missingFormIds = (readiness?.servicesMissingForm ?? []).map((s) => s.id);
+
   return (
     <div>
       <div className="mb-6">
@@ -35,6 +64,13 @@ export default async function MenuPage() {
         </p>
       </div>
 
+      {readiness ? (
+        <MenuVisibilityBanner
+          isLive={readiness.isLive}
+          itemsShowing={readiness.liveProducts + readiness.liveServices}
+        />
+      ) : null}
+
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="mb-6">
           <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -43,7 +79,7 @@ export default async function MenuPage() {
         </TabsList>
 
         <TabsContent value="overview">
-          <OverviewTab sections={sections} listings={listings} sectionFormStatus={sectionFormStatus} />
+          <OverviewTab sections={sections} listings={listings} sectionFormStatus={sectionFormStatus} missingFormIds={missingFormIds} />
         </TabsContent>
 
         <TabsContent value="categories">
@@ -51,7 +87,7 @@ export default async function MenuPage() {
         </TabsContent>
 
         <TabsContent value="items">
-          <ItemsTab sections={sections} listings={listings} />
+          <ItemsTab sections={sections} listings={listings} missingFormIds={missingFormIds} />
         </TabsContent>
       </Tabs>
     </div>

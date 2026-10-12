@@ -10,7 +10,8 @@
     "worker": "tsx workers/tradesafe-worker.ts",
     "guide:seed": "tsx scripts/guide-capture/01-identities.ts && tsx scripts/guide-capture/02-seed.ts",
     "guide:seed:reset": "tsx scripts/guide-capture/01-identities.ts && tsx scripts/guide-capture/02-seed.ts --reset",
-    "guide:capture": "npx tsx scripts/guide-capture/03-capture.ts"
+    "guide:capture": "npx tsx scripts/guide-capture/03-capture.ts",
+    "analytics:check": "tsx scripts/analytics-check.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

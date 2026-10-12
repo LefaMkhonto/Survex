@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -57,6 +59,7 @@ interface Listing {
 interface ItemsTabProps {
   sections: Section[];
   listings: Listing[];
+  missingFormIds?: string[];
 }
 
 function AvailabilityToggle({
@@ -98,7 +101,7 @@ function AvailabilityToggle({
   );
 }
 
-export default function ItemsTab({ sections, listings }: ItemsTabProps) {
+export default function ItemsTab({ sections, listings, missingFormIds = [] }: ItemsTabProps) {
   const [deletingListing, setDeletingListing] = useState<Listing | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [filterSection, setFilterSection] = useState<string>("all");
@@ -254,6 +257,15 @@ export default function ItemsTab({ sections, listings }: ItemsTabProps) {
                             {listing.description}
                           </p>
                         )}
+                        {missingFormIds.includes(listing.id) ? (
+                          <Link
+                            href="/dashboard/forms"
+                            className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800"
+                          >
+                            <AlertTriangle className="w-3 h-3" />
+                            Hidden — needs a request form
+                          </Link>
+                        ) : null}
                       </div>
                     </TableCell>
                     <TableCell>

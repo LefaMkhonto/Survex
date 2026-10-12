@@ -17,6 +17,8 @@ import JsonLd from "@/components/common/JsonLd";
 import { db } from "@/src/db";
 import { businesses, categories, reviews } from "@/src/db/schema";
 import { avg, count, eq } from "drizzle-orm";
+import StoreNotReady from "@/components/browse/StoreNotReady";
+import { isBusinessLive } from "@/src/lib/store-visibility";
 import { getPublicUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
 
 type ListingCard = {
@@ -58,6 +60,8 @@ type BusinessProfileResponse = {
   sections: SectionRow[];
   serviceListings: ListingCard[];
   productListings: ListingCard[];
+  isLive: boolean;
+  isOwner: boolean;
   logoUrl: string;
   bannerUrl: string;
 };
@@ -196,6 +200,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       return { title: "Business not found" };
     }
 
+    // Stores with nothing to buy yet must not be indexed.
+    if (!(await isBusinessLive(business.id))) {
+      return {
+        title: business.name,
+        robots: { index: false, follow: false },
+      };
+    }
+
     const categoryValues = Array.isArray(business.category) ? business.category : [];
     const categoryRows =
       categoryValues.length > 0
@@ -265,11 +277,31 @@ export default async function BusinessProfilePage({ params }: Params) {
     cache: "no-store",
   });
 
-  if (response.status === 404) notFound();
+  if (response.status === 404) {
+    const body = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    if (body?.error === "Store not available") {
+      const row = await db.query.businesses.findFirst({
+        where: eq(businesses.id, businessId),
+        columns: { name: true },
+      });
+      if (row) return <StoreNotReady name={row.name} />;
+    }
+    notFound();
+  }
   if (!response.ok) throw new Error("Failed to fetch business details");
 
-  const { business, sections, serviceListings, productListings, logoUrl, bannerUrl } =
-    (await response.json()) as BusinessProfileResponse;
+  const {
+    business,
+    sections,
+    serviceListings,
+    productListings,
+    isLive,
+    isOwner,
+    logoUrl,
+    bannerUrl,
+  } = (await response.json()) as BusinessProfileResponse;
 
   const [ratingRow] = await db
     .select({ avgRating: avg(reviews.rating), reviewCount: count(reviews.id) })
@@ -359,6 +391,20 @@ export default async function BusinessProfilePage({ params }: Params) {
   return (
     <>
       <MarketingNav />
+
+      {isOwner && !isLive && (
+        <div className="bg-amber-50 border-b border-amber-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+            <p className="text-sm text-amber-900">
+              Only you can see this. Customers can&apos;t find your store yet —
+              add at least one product, or a service with a request form.
+            </p>
+            <Button asChild size="sm" className="rounded-xl shrink-0">
+              <Link href="/dashboard">Finish setting up</Link>
+            </Button>
+          </div>
+        </div>
+      )}
 
       <JsonLd
         data={{

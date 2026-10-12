@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, arrayContains, ilike } from "drizzle-orm";
 import { db } from "@/src/db";
 import { businesses } from "@/src/db/schema";
+import { businessIsLiveCondition } from "@/src/lib/store-visibility";
 import { getSignedUrlForBucketFile, STORAGE_BUCKETS } from "@/src/lib/storage";
 
 export async function GET(request: NextRequest) {
@@ -54,20 +55,20 @@ export async function GET(request: NextRequest) {
     // `businesses.category` is a text[] of category *values* (slugs), populated
     // during onboarding from the categories table. Match with the array
     // containment operator rather than a LIKE over the joined labels.
+    // Only stores with something customers can buy are listed.
     const filters = [
+      businessIsLiveCondition(businesses.id),
       query ? ilike(businesses.name, `%${query}%`) : undefined,
       resolvedCategory
         ? arrayContains(businesses.category, [resolvedCategory])
         : undefined,
     ].filter((f) => f !== undefined);
 
-    const businessesList = filters.length
-      ? await db
-          .select(columns)
-          .from(businesses)
-          .where(and(...filters))
-          .limit(50)
-      : await db.select(columns).from(businesses).limit(50);
+    const businessesList = await db
+      .select(columns)
+      .from(businesses)
+      .where(and(...filters))
+      .limit(50);
 
     const businessesWithSignedLogos = await Promise.all(
       businessesList.map(async (business) => {
